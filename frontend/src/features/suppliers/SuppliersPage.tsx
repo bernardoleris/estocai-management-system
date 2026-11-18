@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { Page, SupplierOption, SupplierRequest } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import styles from './SuppliersPage.module.css'
@@ -112,12 +112,12 @@ export function SuppliersPage() {
       </> : <div className={styles.state}><span className={styles.emptyIcon} aria-hidden="true">▱</span><h3>{status === 'disabled' ? 'Nenhum fornecedor inativo' : status === 'active' ? 'Nenhum fornecedor ativo' : 'Nenhum fornecedor cadastrado'}</h3><p>{status ? 'Altere o filtro de situação para consultar outros fornecedores.' : 'Cadastre seus fornecedores para associá-los aos produtos e organizar o abastecimento.'}</p>{!status && <button className="button-secondary" type="button" onClick={() => setEditing(null)}>Cadastrar primeiro fornecedor</button>}</div>}
     </section>
 
-    {editing !== undefined && <SupplierForm supplier={editing} onClose={() => setEditing(undefined)} onSaved={(created) => {
+    {editing !== undefined && <SupplierForm supplier={editing} onClose={() => setEditing(undefined)} onSaved={(created) => startTransition(() => {
       setEditing(undefined)
       setNotice(created ? 'Fornecedor cadastrado com sucesso.' : 'Dados do fornecedor atualizados com sucesso.')
       if (created) { setStatus(''); setPageNumber(0) }
       setReload((value) => value + 1)
-    }} />}
+    })} />}
 
     {statusSupplier && <Dialog labelledBy="supplier-status-title" describedBy="supplier-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingStatus} closeOnEscape={!savingStatus} onClose={() => setStatusSupplier(null)}>
       <DialogConfirmationIcon>{statusSupplier.active ? '!' : '✓'}</DialogConfirmationIcon>

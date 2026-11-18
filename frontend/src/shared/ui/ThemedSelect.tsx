@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import './ThemedSelect.css'
 
@@ -16,10 +16,13 @@ interface ThemedSelectProps {
   id?: string
   className?: string
   disabled?: boolean
+  required?: boolean
 }
 
-export function ThemedSelect({ value, options, onChange, label, id, className, disabled = false }: ThemedSelectProps) {
+export function ThemedSelect({ value, options, onChange, label, id, className, disabled = false, required = false }: ThemedSelectProps) {
   const [open, setOpen] = useState(false)
+  const [renderOptions, setRenderOptions] = useState(false)
+  const [closing, setClosing] = useState(false)
   const selectedIndex = options.findIndex((option) => option.value === value)
   const [activeIndex, setActiveIndex] = useState(Math.max(selectedIndex, 0))
   const generatedId = useId()
@@ -27,7 +30,26 @@ export function ThemedSelect({ value, options, onChange, label, id, className, d
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const closeTimeoutRef = useRef<number | null>(null)
   const selectedOption = options[selectedIndex]
+
+  const closeOptions = useCallback((restoreFocus = false) => {
+    if (closeTimeoutRef.current !== null) window.clearTimeout(closeTimeoutRef.current)
+    setOpen(false)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true'
+    const exitDelay = prefersReducedMotion ? 0 : 100
+    setClosing(exitDelay > 0)
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setRenderOptions(false)
+      setClosing(false)
+      closeTimeoutRef.current = null
+    }, exitDelay)
+    if (restoreFocus) window.requestAnimationFrame(() => triggerRef.current?.focus())
+  }, [])
+
+  useEffect(() => () => {
+    if (closeTimeoutRef.current !== null) window.clearTimeout(closeTimeoutRef.current)
+  }, [])
 
   useEffect(() => {
     if (open) optionRefs.current[activeIndex]?.focus()
@@ -36,13 +58,17 @@ export function ThemedSelect({ value, options, onChange, label, id, className, d
   useEffect(() => {
     if (!open) return
     const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      if (!rootRef.current?.contains(event.target as Node)) closeOptions()
     }
     document.addEventListener('pointerdown', closeOnOutsidePointer)
     return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
-  }, [open])
+  }, [closeOptions, open])
 
   function openAt(index: number) {
+    if (closeTimeoutRef.current !== null) window.clearTimeout(closeTimeoutRef.current)
+    closeTimeoutRef.current = null
+    setClosing(false)
+    setRenderOptions(true)
     const enabledIndex = options[index]?.disabled ? options.findIndex((option) => !option.disabled) : index
     setActiveIndex(Math.max(enabledIndex, 0))
     setOpen(true)
@@ -64,8 +90,7 @@ export function ThemedSelect({ value, options, onChange, label, id, className, d
     if (!option || option.disabled) return
     onChange(option.value)
     setActiveIndex(index)
-    setOpen(false)
-    triggerRef.current?.focus()
+    closeOptions(true)
   }
 
   function handleTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -100,11 +125,10 @@ export function ThemedSelect({ value, options, onChange, label, id, className, d
         break
       case 'Escape':
         event.preventDefault()
-        setOpen(false)
-        triggerRef.current?.focus()
+        closeOptions(true)
         break
       case 'Tab':
-        setOpen(false)
+        closeOptions()
         break
     }
   }
@@ -120,21 +144,22 @@ export function ThemedSelect({ value, options, onChange, label, id, className, d
       aria-haspopup="listbox"
       aria-expanded={open}
       aria-controls={listId}
-      onClick={() => open ? setOpen(false) : openAt(selectedIndex >= 0 ? selectedIndex : 0)}
+      aria-required={required || undefined}
+      onClick={() => open ? closeOptions() : openAt(selectedIndex >= 0 ? selectedIndex : 0)}
       onKeyDown={handleTriggerKeyDown}
     >
       <span>{selectedOption?.label ?? ''}</span>
       <span className="themed-select-chevron" aria-hidden="true">⌄</span>
     </button>
-    {open && <ul id={listId} className="themed-select-options" role="listbox" aria-label={label}>
+    {renderOptions && <ul id={listId} className={`themed-select-options${closing ? ' themed-select-options-closing' : ''}`} role="listbox" aria-label={label} aria-hidden={closing}>
       {options.map((option, index) => <li key={option.value} role="presentation">
         <button
           ref={(element) => { optionRefs.current[index] = element }}
           type="button"
           role="option"
           aria-selected={option.value === value}
-          tabIndex={activeIndex === index ? 0 : -1}
-          disabled={option.disabled}
+          tabIndex={!closing && activeIndex === index ? 0 : -1}
+          disabled={closing || option.disabled}
           onFocus={() => setActiveIndex(index)}
           onClick={() => choose(index)}
           onKeyDown={handleOptionKeyDown}

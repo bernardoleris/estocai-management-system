@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../../api/http'
 import type { NamedOption, Product, ProductRequest, SupplierOption } from '../../../api/contracts'
-import { useAuth } from '../../../auth/AuthContext'
+import { useAuth } from '../../../auth/useAuth'
 import { Dialog, DialogFooter, DialogHeader } from '../../../shared/ui/Dialog'
+import { ThemedSelect } from '../../../shared/ui/ThemedSelect'
 import styles from '../ProductsPage.module.css'
 
 interface Props {
@@ -41,6 +42,11 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    if (canEditReferences && (!categoryId || !brandId)) {
+      setError(!categoryId ? 'Selecione uma categoria para o produto.' : 'Selecione uma marca para o produto.')
+      document.getElementById(!categoryId ? 'product-category' : 'product-brand')?.focus()
+      return
+    }
     setSaving(true)
 
     const payload: ProductRequest = {
@@ -95,23 +101,13 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
               <input maxLength={50} value={barcode} onChange={(event) => setBarcode(event.target.value)} placeholder="Opcional" />
             </label>
             {canEditReferences ? <label>Fornecedor
-              <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} disabled={loadingSuppliers}>
-                <option value="">{loadingSuppliers ? 'Carregando fornecedores…' : 'Sem fornecedor'}</option>
-                {product?.supplierId && !suppliers.some((supplier) => supplier.id === product.supplierId) && <option value={product.supplierId}>{product.supplierTradeName || 'Fornecedor atual'} {suppliersError ? '(indisponível)' : '(inativo)'}</option>}
-                {suppliers.map((supplier) => <option value={supplier.id} key={supplier.id}>{supplier.tradeName}</option>)}
-              </select>
+              <ThemedSelect label="Fornecedor" value={supplierId} onChange={setSupplierId} disabled={loadingSuppliers} className={cx('product-form-select')} options={[{ value: '', label: loadingSuppliers ? 'Carregando fornecedores…' : 'Sem fornecedor' }, ...(product?.supplierId && !suppliers.some((supplier) => supplier.id === product.supplierId) ? [{ value: String(product.supplierId), label: `${product.supplierTradeName || 'Fornecedor atual'} ${suppliersError ? '(indisponível)' : '(inativo)'}` }] : []), ...suppliers.map((supplier) => ({ value: String(supplier.id), label: supplier.tradeName }))]} />
             </label> : <div className={cx('product-form-readonly')}><span>Fornecedor</span><strong>{product?.supplierTradeName || 'Sem fornecedor'}</strong></div>}
             {canEditReferences ? <label>Categoria
-              <select required value={categoryId} onChange={(event) => setCategoryId(event.target.value)} disabled={loadingReferences || !categories.length}>
-                <option value="">Selecione uma categoria</option>
-                {categories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}
-              </select>
+              <ThemedSelect id="product-category" label="Categoria" required value={categoryId} onChange={(value) => { setCategoryId(value); if (value) setError('') }} disabled={loadingReferences || !categories.length} className={cx('product-form-select')} options={[{ value: '', label: 'Selecione uma categoria', disabled: true }, ...categories.map((category) => ({ value: String(category.id), label: category.name }))]} />
             </label> : <div className={cx('product-form-readonly')}><span>Categoria</span><strong>{product?.categoryName || '—'}</strong></div>}
             {canEditReferences ? <label>Marca
-              <select required value={brandId} onChange={(event) => setBrandId(event.target.value)} disabled={loadingReferences || !brands.length}>
-                <option value="">Selecione uma marca</option>
-                {brands.map((brand) => <option value={brand.id} key={brand.id}>{brand.name}</option>)}
-              </select>
+              <ThemedSelect id="product-brand" label="Marca" required value={brandId} onChange={(value) => { setBrandId(value); if (value) setError('') }} disabled={loadingReferences || !brands.length} className={cx('product-form-select')} options={[{ value: '', label: 'Selecione uma marca', disabled: true }, ...brands.map((brand) => ({ value: String(brand.id), label: brand.name }))]} />
             </label> : <div className={cx('product-form-readonly')}><span>Marca</span><strong>{product?.brandName || '—'}</strong></div>}
             <label>Preço de compra
               <span className={cx('product-money-input')}><span>R$</span><input required type="number" min="0" step="0.01" value={purchasePrice} onChange={(event) => setPurchasePrice(event.target.value)} placeholder="0,00" /></span>

@@ -1,24 +1,11 @@
-import { createContext, useCallback, useContext, useRef, useState, type PropsWithChildren } from 'react'
+import { useCallback, useRef, useState, type PropsWithChildren } from 'react'
 import { ApiError, apiRequest, jsonBody } from '../api/http'
 import type { AuthSession, AvailableCompany, CompanyRole, LoginResponse, SwitchCompanyResponse } from '../api/contracts'
+import { AuthContext } from './AuthContext'
 
 const STORAGE_KEY = 'estocai.session:v1'
 const STORAGE_VERSION = 1
 interface StoredSession { version: number; session: AuthSession }
-interface AuthContextValue {
-  session: AuthSession | null
-  login: (login: string, password: string) => Promise<void>
-  logout: () => Promise<void>
-  request: <T>(path: string, options?: RequestInit) => Promise<T>
-  loadCompanies: () => Promise<AvailableCompany[]>
-  switchCompany: (companyId: number) => Promise<void>
-  updateCurrentCompanyName: (name: string) => void
-  updateCurrentRole: (role: CompanyRole) => void
-  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
-
 function readSession(): AuthSession | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
@@ -37,7 +24,6 @@ function roleFromCompanies(companies: AvailableCompany[], companyId: number): Co
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<AuthSession | null>(readSession)
   const sessionRef = useRef(session)
-  sessionRef.current = session
 
   const persistSession = useCallback((next: AuthSession | null) => {
     sessionRef.current = next
@@ -141,10 +127,4 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [clearSession, request])
 
   return <AuthContext.Provider value={{ session, login, logout, request, loadCompanies, switchCompany, updateCurrentCompanyName, updateCurrentRole, changePassword }}>{children}</AuthContext.Provider>
-}
-
-export function useAuth(): AuthContextValue {
-  const value = useContext(AuthContext)
-  if (!value) throw new Error('useAuth precisa estar dentro de AuthProvider.')
-  return value
 }

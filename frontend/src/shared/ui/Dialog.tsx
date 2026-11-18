@@ -1,4 +1,4 @@
-import { useEffect, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { startTransition, ViewTransition, useCallback, useEffect, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import styles from './Dialog.module.css'
 
 type DialogRole = 'dialog' | 'alertdialog'
@@ -35,32 +35,50 @@ export function Dialog({
   closeOnBackdrop = true,
   closeOnEscape = true,
 }: DialogProps) {
+  const requestClose = useCallback(() => startTransition(() => onClose()), [onClose])
+
   useEffect(() => {
     if (!closeOnEscape) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') requestClose()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [closeOnEscape, onClose])
+  }, [closeOnEscape, requestClose])
 
   function handleBackdropMouseDown(event: MouseEvent<HTMLDivElement>) {
-    if (closeOnBackdrop && event.target === event.currentTarget) onClose()
+    if (closeOnBackdrop && event.target === event.currentTarget) requestClose()
+  }
+
+  function handleCloseClickCapture(event: MouseEvent<HTMLDivElement>) {
+    if (!(event.target instanceof Element)) return
+    const closeButton = event.target.closest('button')
+    if (!closeButton || !event.currentTarget.contains(closeButton)) return
+    if (closeButton instanceof HTMLButtonElement && closeButton.disabled) return
+    const accessibleLabel = closeButton.getAttribute('aria-label')?.trim().toLocaleLowerCase('pt-BR') ?? ''
+    const visibleLabel = closeButton.textContent?.trim().toLocaleLowerCase('pt-BR') ?? ''
+    const closesDialog = closeButton.hasAttribute('data-dialog-close') || accessibleLabel.startsWith('fechar') || ['cancelar', 'fechar', 'voltar', 'continuar conectado'].includes(visibleLabel)
+    if (!closesDialog) return
+    event.preventDefault()
+    event.stopPropagation()
+    requestClose()
   }
 
   return (
-    <div className={styles.backdrop} onMouseDown={handleBackdropMouseDown}>
-      <section
-        className={cx(styles.panel, styles[variant], className)}
-        role={role}
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        {children}
-      </section>
-    </div>
+    <ViewTransition default="none" exit="dialog-exit">
+      <div className={styles.backdrop} onMouseDown={handleBackdropMouseDown} onClickCapture={handleCloseClickCapture}>
+        <section
+          className={cx(styles.panel, styles[variant], className)}
+          role={role}
+          aria-modal="true"
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          {children}
+        </section>
+      </div>
+    </ViewTransition>
   )
 }
 

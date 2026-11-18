@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { startTransition, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../../api/http'
 import type { NamedOption, Page, Product, SupplierOption } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { ProductFormDialog } from './components/ProductFormDialog'
@@ -30,17 +30,20 @@ export function ProductsPage() {
   const canManageReferences = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN'
   const canEditProducts = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN' || session?.role === 'OPERATOR'
   const [page, setPage] = useState<Page<Product> | null>(null)
+  const [loadedProductQuery, setLoadedProductQuery] = useState<string | null>(null)
   const [pageNumber, setPageNumber] = useState(0)
   const [status, setStatus] = useState<ProductStatus>('active')
   const [filterKind, setFilterKind] = useState<FilterKind>('')
   const [filterId, setFilterId] = useState('')
   const [categories, setCategories] = useState<NamedOption[]>([])
   const [brands, setBrands] = useState<NamedOption[]>([])
+  const [referencesCompanyId, setReferencesCompanyId] = useState<number | null>(null)
+  const [suppliersCompanyId, setSuppliersCompanyId] = useState<number | null>(null)
   const [suppliers, setSuppliers] = useState<SupplierOption[]>([])
   const [referencesError, setReferencesError] = useState('')
   const [suppliersError, setSuppliersError] = useState('')
-  const [loadingReferences, setLoadingReferences] = useState(false)
-  const [loadingSuppliers, setLoadingSuppliers] = useState(false)
+  const [loadingReferences, setLoadingReferences] = useState(true)
+  const [loadingSuppliers, setLoadingSuppliers] = useState(true)
   const [referencesRetry, setReferencesRetry] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -51,6 +54,10 @@ export function ProductsPage() {
   const [detailsProduct, setDetailsProduct] = useState<Product | null>(null)
   const [productToDeactivate, setProductToDeactivate] = useState<Product | null>(null)
   const [changingProductId, setChangingProductId] = useState<number | null>(null)
+  const referencesPending = canManageReferences && (loadingReferences || referencesCompanyId !== session?.companyId)
+  const suppliersPending = canManageReferences && (loadingSuppliers || suppliersCompanyId !== session?.companyId)
+  const productQueryKey = JSON.stringify([session?.companyId, pageNumber, status, filterKind, filterId, reloadToken])
+  const productCatalogLoading = loading || loadedProductQuery !== productQueryKey
 
   useEffect(() => {
     let current = true
@@ -71,10 +78,14 @@ export function ProductsPage() {
       .catch((reason: unknown) => {
         if (current) setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar os produtos.')
       })
-      .finally(() => { if (current) setLoading(false) })
+      .finally(() => {
+        if (!current) return
+        setLoadedProductQuery(productQueryKey)
+        setLoading(false)
+      })
 
     return () => { current = false }
-  }, [filterId, filterKind, pageNumber, reloadToken, request, session?.companyId, status])
+  }, [filterId, filterKind, pageNumber, productQueryKey, reloadToken, request, session?.companyId, status])
 
   useEffect(() => {
     if (!canManageReferences) return
@@ -93,7 +104,11 @@ export function ProductsPage() {
       .catch((reason: unknown) => {
         if (current) setReferencesError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar categorias e marcas.')
       })
-      .finally(() => { if (current) setLoadingReferences(false) })
+      .finally(() => {
+        if (!current) return
+        setReferencesCompanyId(session?.companyId ?? null)
+        setLoadingReferences(false)
+      })
 
     setLoadingSuppliers(true)
     setSuppliersError('')
@@ -104,7 +119,11 @@ export function ProductsPage() {
         setSuppliers([])
         setSuppliersError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar fornecedores.')
       })
-      .finally(() => { if (current) setLoadingSuppliers(false) })
+      .finally(() => {
+        if (!current) return
+        setSuppliersCompanyId(session?.companyId ?? null)
+        setLoadingSuppliers(false)
+      })
 
     return () => { current = false }
   }, [canManageReferences, referencesRetry, request, session?.companyId])
@@ -137,7 +156,7 @@ export function ProductsPage() {
 
   function openNewProductForm() {
     setCreateBlockMessage('')
-    if (loadingReferences) {
+    if (referencesPending) {
       setCreateBlockMessage('Aguarde o carregamento das categorias e marcas antes de cadastrar um produto.')
       return
     }
@@ -212,12 +231,12 @@ export function ProductsPage() {
       {error && <div className={cx('form-alert page-alert')} role="alert">{error}<button type="button" onClick={() => setReloadToken((value) => value + 1)}>Tentar novamente</button></div>}
       {referencesError && canManageReferences && <div className={cx('form-alert products-reference-alert')} role="alert">Não foi possível carregar categorias e marcas: {referencesError}<button type="button" onClick={() => setReferencesRetry((value) => value + 1)}>Tentar novamente</button></div>}
       {suppliersError && canManageReferences && <div className={cx('products-reference-note')} role="status">Fornecedores não foram carregados. Você ainda pode cadastrar o produto sem fornecedor.</div>}
-      {canManageReferences && !loadingReferences && !referencesError && (!categories.length || !brands.length) && <div className={cx('products-reference-note')} role="status">O cadastro exige ao menos uma categoria e uma marca. Cadastre esses dados antes de criar produtos.</div>}
+      {canManageReferences && !productCatalogLoading && page && !error && !filterId && page.totalElements === 0 && !referencesPending && !referencesError && (!categories.length || !brands.length) && <div className={cx('products-reference-note')} role="status">O cadastro exige ao menos uma categoria e uma marca. Cadastre esses dados antes de criar produtos.</div>}
 
       <div className={cx('data-card products-card')}>
         <div className={cx('data-card-header products-card-header')}>
-          <div><h2>Catálogo de produtos</h2><p>{loading ? 'Carregando catálogo…' : `${page?.totalElements ?? 0} ${page?.totalElements === 1 ? 'produto' : 'produtos'}`}</p></div>
-          <button className={cx('button-secondary products-refresh')} type="button" onClick={() => setReloadToken((value) => value + 1)} disabled={loading}>↻ Atualizar</button>
+          <div><h2>Catálogo de produtos</h2><p>{productCatalogLoading ? 'Carregando catálogo…' : `${page?.totalElements ?? 0} ${page?.totalElements === 1 ? 'produto' : 'produtos'}`}</p></div>
+          <button className={cx('button-secondary products-refresh')} type="button" onClick={() => setReloadToken((value) => value + 1)} disabled={productCatalogLoading}>↻ Atualizar</button>
         </div>
 
         <div className={cx('products-filters')} aria-label="Filtros do catálogo">
@@ -228,14 +247,14 @@ export function ProductsPage() {
             <ThemedSelect className="products-filter-trigger" label="Filtrar por" value={filterKind} onChange={(value) => changeFilterKind(value as FilterKind)} options={[{ value: '', label: 'Sem filtro' }, { value: 'category', label: 'Categoria' }, { value: 'brand', label: 'Marca' }, { value: 'supplier', label: 'Fornecedor' }]} />
           </label>
           {filterKind && <label className={cx('products-filter-value')}>{filterKind === 'category' ? 'Categoria' : filterKind === 'brand' ? 'Marca' : 'Fornecedor'}
-            <ThemedSelect className="products-filter-trigger" label={filterKind === 'category' ? 'Categoria' : filterKind === 'brand' ? 'Marca' : 'Fornecedor'} value={filterId} onChange={(value) => { setFilterId(value); setPageNumber(0) }} disabled={loadingReferences || filterOptions.length === 0} options={[{ value: '', label: 'Selecione' }, ...filterOptions.map((option) => ({ value: String(option.id), label: option.name }))]} />
+            <ThemedSelect className="products-filter-trigger" label={filterKind === 'category' ? 'Categoria' : filterKind === 'brand' ? 'Marca' : 'Fornecedor'} value={filterId} onChange={(value) => { setFilterId(value); setPageNumber(0) }} disabled={referencesPending || (filterKind === 'supplier' ? suppliersPending : false) || filterOptions.length === 0} options={[{ value: '', label: 'Selecione' }, ...filterOptions.map((option) => ({ value: String(option.id), label: option.name }))]} />
           </label>}
           <span className={cx('products-filter-note')}>Os filtros por categoria, marca e fornecedor mostram produtos ativos.</span>
           </>}
           {!canManageReferences && <span className={cx('products-filter-note')}>Para cadastrar produtos, solicite ao proprietário ou administrador uma categoria e uma marca.</span>}
         </div>
 
-        {loading ? <div className={cx('products-state')} role="status"><span className={cx('products-loading-mark')} />Carregando produtos…</div>
+        {productCatalogLoading ? <div className={cx('products-state')} role="status"><span className={cx('products-loading-mark')} />Carregando produtos…</div>
           : page?.content.length ? <>
             <div className={cx('products-table-wrap')}>
               <table className={cx('products-table')}>
@@ -285,12 +304,12 @@ export function ProductsPage() {
         suppliers={suppliers}
         canEditReferences={canManageReferences}
         referencesError={referencesError}
-        loadingReferences={loadingReferences}
-        loadingSuppliers={loadingSuppliers}
+        loadingReferences={referencesPending}
+        loadingSuppliers={suppliersPending}
         suppliersError={suppliersError}
         onRetryReferences={() => setReferencesRetry((value) => value + 1)}
         onClose={() => setFormProduct(undefined)}
-        onSaved={(saved) => {
+        onSaved={(saved) => startTransition(() => {
           setFormProduct(undefined)
           setNotice(saved.active ? 'Produto salvo com sucesso.' : 'Produto salvo como inativo.')
           setPageNumber(0)
@@ -298,7 +317,7 @@ export function ProductsPage() {
           setFilterId('')
           setStatus('active')
           setReloadToken((value) => value + 1)
-        }}
+        })}
       />}
 
       {detailsProduct && <Dialog labelledBy="product-details-title" variant="details" onClose={() => setDetailsProduct(null)}>

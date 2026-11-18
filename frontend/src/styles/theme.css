@@ -1,4 +1,20 @@
 ﻿/* Shared surfaces and controls read from the active theme tokens. */
+.notification-button > svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+input,
+select,
+textarea {
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
 body,
 .app-frame,
 .main-area {
@@ -201,6 +217,38 @@ body,
   background-color: var(--surface-hover);
 }
 
+:root[data-theme='dark'] .sale-dialog .product-result:hover:not(:disabled):not(.product-result-selected),
+:root[data-theme='dark'] .sale-dialog .cart-line:hover {
+  background-color: color-mix(in srgb, var(--green) 14%, var(--surface-raised));
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .sale-dialog .dialog-kicker {
+  color: var(--orange);
+}
+
+:root[data-theme='dark'] .sale-dialog .quantity-control {
+  border-color: var(--line);
+  background-color: var(--surface-muted);
+}
+
+:root[data-theme='dark'] .sale-dialog .quantity-control button {
+  color: var(--green);
+}
+
+:root[data-theme='dark'] .sale-dialog .quantity-control button:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .sale-dialog .quantity-control button:disabled {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .sale-dialog .quantity-control span {
+  color: var(--ink);
+}
+
 :root[data-theme='dark'] .product-result-selected {
   background-color: var(--green-soft);
 }
@@ -250,6 +298,43 @@ body,
 
 :root[data-theme='dark'] .notification-popover .notification-popover-header {
   background-color: var(--paper);
+}
+
+:root[data-theme='dark'] .notification-link {
+  border-color: #347f68;
+  background-color: #176348;
+  color: #f0fdf7;
+}
+
+:root[data-theme='dark'] .notification-link:hover {
+  border-color: #50c7a5;
+  background-color: #1c7558;
+}
+
+:root[data-theme='dark'] .notification-mark-read {
+  padding: 6px 9px;
+  border: 1px solid #347f68;
+  border-radius: 6px;
+  background-color: var(--green-soft);
+  color: #73e0bc;
+}
+
+:root[data-theme='dark'] .notification-mark-read:hover:not(:disabled) {
+  border-color: #50c7a5;
+  background-color: #264b3e;
+  color: #b6f5dd;
+  text-decoration: none;
+}
+
+:root[data-theme='dark'] .notification-mark-read:disabled {
+  border-color: var(--line);
+  background-color: var(--surface-muted);
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] :is(.notification-link, .notification-mark-read):focus-visible {
+  outline: 3px solid #50c7a5;
+  outline-offset: 2px;
 }
 
 :root[data-theme='dark'] .notification-item-new {
@@ -471,6 +556,12 @@ html[data-reduced-motion='true'] *::after {
   transition-duration: 0.01ms !important;
 }
 
+html[data-reduced-motion='true']::view-transition-group(*),
+html[data-reduced-motion='true']::view-transition-old(*),
+html[data-reduced-motion='true']::view-transition-new(*) {
+  animation: none !important;
+}
+
 html[data-text-scale='large'] .app-frame {
   zoom: 1.05;
 }
@@ -488,6 +579,12 @@ html[data-text-scale='larger'] .app-frame {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 @media (max-width: 430px) {
@@ -498,6 +595,29 @@ html[data-text-scale='larger'] .app-frame {
   html[data-text-scale='larger'] .app-frame {
     zoom: 1.05;
   }
+}
+
+:root[data-theme='dark'] .movement-form-dialog .product-form-grid label {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .movement-detail-content {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .movement-detail-content h3,
+:root[data-theme='dark'] .movement-detail-content li strong {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .movement-detail-content li {
+  border-color: var(--line);
+}
+
+:root[data-theme='dark'] .movement-form-dialog .product-form-grid :is(input, select, textarea) {
+  border-color: var(--line);
+  background-color: var(--surface-raised);
+  color: var(--ink);
 }
 
 :root[data-theme='dark'] select {

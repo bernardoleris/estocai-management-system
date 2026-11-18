@@ -149,7 +149,7 @@
 }
 
 .featureScope :global(.product-result-price) {
-  color: #344239;
+  color: var(--ink);
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -313,6 +313,14 @@
   border-radius: 6px;
   background: white;
   color: #445149;
+  font-size: 9px;
+}
+
+.featureScope :global(.sale-fields .sale-field-select) {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
   font-size: 9px;
 }
 
@@ -637,6 +645,13 @@
   font-size: 13px;
 }
 
+.featureScope :global(.sale-fields .sale-field-select) {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
 .featureScope :global(.sale-totals) {
   gap: 10px;
   padding-top: 16px;
@@ -905,6 +920,11 @@
 
 .featureScope :global(.sale-dialog .sale-fields select),
 .featureScope :global(.sale-dialog .sale-fields input) {
+  min-height: 46px;
+  font-size: 14px;
+}
+
+.featureScope :global(.sale-dialog .sale-fields .sale-field-select) {
   min-height: 46px;
   font-size: 14px;
 }

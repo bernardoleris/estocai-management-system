@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../api/http'
 import type { Page, Sale } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
+import { formatDocument } from '../../shared/formatters'
 import styles from './SalesPage.module.css'
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -30,13 +31,14 @@ export function SalesPage() {
   }, [load])
 
   function openSale() { window.dispatchEvent(new Event('estocai:open-sale')) }
+  function resumeSale(sale: Sale) { window.dispatchEvent(new CustomEvent('estocai:resume-sale', { detail: sale })) }
 
   return <section className={`page-section sales-page ${styles.featureScope}`}>
     <header className="page-heading sales-heading"><div><span className="eyebrow">OPERAÇÃO</span><h1>Vendas</h1><p>Acompanhe as vendas registradas pela sua equipe.</p></div><div className="sales-heading-actions"><div className="sales-count">{page ? `${page.totalElements} registros` : ''}</div><button className="button-primary" type="button" onClick={openSale}><span aria-hidden="true">＋</span> Nova venda</button></div></header>
     {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={load}>Tentar novamente</button></div>}
     <div className="data-card"><div className="data-card-header"><div><h2>Histórico de vendas</h2><p>Registros mais recentes primeiro</p></div><button className="button-secondary refresh-button" type="button" onClick={load} disabled={loading}><span aria-hidden="true">↻</span> Atualizar</button></div>
       {loading ? <div className="table-state" role="status">Carregando vendas…</div> : page?.content.length ? <>
-        <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>Venda</th><th>Data</th><th>Responsável</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th>Status</th><th className="amount-cell">Total</th></tr></thead><tbody>{page.content.map((sale) => <tr key={sale.id}><td className="sale-id">#{sale.id}</td><td>{dateTime.format(new Date(sale.date))}</td><td>{sale.adminName || sale.adminLogin}</td><td>{sale.clientDocumentNumber || 'Consumidor não identificado'}</td><td>{sale.items.reduce((sum, item) => sum + item.quantity, 0)} un.</td><td>{paymentLabel[sale.paymentMethod]}</td><td><span className={`status-pill status-${sale.status.toLowerCase()}`}>{statusLabel[sale.status]}</span></td><td className="amount-cell">{money.format(sale.totalValue)}</td></tr>)}</tbody></table></div>
+        <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>Venda</th><th>Data</th><th>Responsável</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th>Status</th><th className="amount-cell">Total</th><th>Ação</th></tr></thead><tbody>{page.content.map((sale) => <tr key={sale.id}><td className="sale-id">#{sale.id}</td><td>{dateTime.format(new Date(sale.date))}</td><td>{sale.adminName || sale.adminLogin}</td><td>{sale.clientId && sale.clientName ? <div className="sale-client"><strong>{sale.clientName}</strong><small>{sale.clientDocumentNumber ? formatDocument(sale.clientDocumentType ?? (sale.clientDocumentNumber.length === 11 ? 'CPF' : 'CNPJ'), sale.clientDocumentNumber) : 'Documento não informado'}</small></div> : 'Consumidor não identificado'}</td><td>{sale.items.reduce((sum, item) => sum + item.quantity, 0)} un.</td><td>{paymentLabel[sale.paymentMethod]}</td><td><span className={`status-pill status-${sale.status.toLowerCase()}`}>{statusLabel[sale.status]}</span></td><td className="amount-cell">{money.format(sale.totalValue)}</td><td>{sale.status === 'PENDING' && <button className="button-secondary resume-sale-button" type="button" onClick={() => resumeSale(sale)}>Retomar venda</button>}</td></tr>)}</tbody></table></div>
         <div className="table-pagination"><span>Página {page.number + 1} de {Math.max(page.totalPages, 1)}</span><div><button className="button-secondary" type="button" disabled={page.first || loading} onClick={() => setPageNumber((number) => Math.max(0, number - 1))}>Anterior</button><button className="button-secondary" type="button" disabled={page.last || loading} onClick={() => setPageNumber((number) => number + 1)}>Próxima</button></div></div>
       </> : <div className="table-state empty-state"><span className="empty-icon" aria-hidden="true">↗</span><h3>Nenhuma venda por aqui ainda</h3><p>Registre a primeira venda para acompanhar a atividade da sua equipe.</p><button className="button-primary" type="button" onClick={openSale}>Criar venda</button></div>}
     </div>

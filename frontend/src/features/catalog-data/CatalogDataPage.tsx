@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { startTransition, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { NamedOption } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import './catalog-data.css'
 
@@ -75,7 +75,7 @@ export function CatalogDataPage() {
         <div className="catalog-data-count">{filteredEntries.length === entries.length ? `${entries.length} ${kindCopy[kind].plural}` : `${filteredEntries.length} de ${entries.length} ${kindCopy[kind].plural}`}</div>
       </> : <div className="operations-state"><span className="operations-empty-icon" aria-hidden="true">◇</span><h3>{query ? `Nenhuma ${kindCopy[kind].singular} encontrada` : `Nenhuma ${kindCopy[kind].singular} cadastrada`}</h3><p>{query ? 'Tente outro nome ou limpe a busca.' : `Cadastre uma ${kindCopy[kind].singular} para liberar o cadastro de produtos.`}</p>{!query && <button className="button-secondary" type="button" onClick={() => setFormEntry(null)}>Cadastrar {kindCopy[kind].singular}</button>}</div>}
     </section>
-    {formEntry !== undefined && <ReferenceForm kind={kind} entry={formEntry} onClose={() => setFormEntry(undefined)} onSaved={(saved) => { setFormEntry(undefined); setNotice(`${kindCopy[kind].singular[0].toUpperCase()}${kindCopy[kind].singular.slice(1)} ${saved ? 'atualizada' : 'cadastrada'} com sucesso.`); setReload((value) => value + 1) }} />}
+    {formEntry !== undefined && <ReferenceForm kind={kind} entry={formEntry} onClose={() => setFormEntry(undefined)} onSaved={(saved) => startTransition(() => { setFormEntry(undefined); setNotice(`${kindCopy[kind].singular[0].toUpperCase()}${kindCopy[kind].singular.slice(1)} ${saved ? 'atualizada' : 'cadastrada'} com sucesso.`); setReload((value) => value + 1) })} />}
     {deleteEntry && <Dialog labelledBy="reference-delete-title" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => setDeleteEntry(null)}><DialogConfirmationIcon>!</DialogConfirmationIcon><h2 id="reference-delete-title">Excluir {kindCopy[kind].singular}?</h2><p><strong>{deleteEntry.name}</strong> será removida permanentemente. Se houver produtos vinculados, o servidor poderá recusar a exclusão.</p><DialogFooter><button className="button-secondary" type="button" disabled={savingDelete} onClick={() => setDeleteEntry(null)}>Cancelar</button><button className="button-primary button-danger reference-delete-button" type="button" disabled={savingDelete} onClick={() => void removeEntry()}>{savingDelete ? 'Excluindo…' : `Excluir ${kindCopy[kind].singular}`}</button></DialogFooter></Dialog>}
   </section>
 }

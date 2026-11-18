@@ -1,4 +1,4 @@
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import styles from './AccountPages.module.css'
 
 const roleNames = {

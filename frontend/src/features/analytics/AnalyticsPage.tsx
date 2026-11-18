@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/http'
 import type { AnalyticsChart, AnalyticsPeriod, ProductWithoutSales, TopProductAnalytics } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import './analytics.css'
 
@@ -42,7 +42,7 @@ function ChartCard({ title, description, chart, kind, loading }: { title: string
 
   return <article className="data-card analytics-chart-card">
     <div className="data-card-header"><div><h2>{title}</h2><p>{description}</p></div><span className={`analytics-legend analytics-legend-${kind}`}><i /> {kind === 'sales' ? 'Vendas concluídas' : 'Faturamento'}</span></div>
-    {loading ? <div className="analytics-empty-chart">Carregando gráfico…</div> : points ? <div className="analytics-chart-wrap">
+    {loading ? <div className="analytics-empty-chart">Carregando gráfico…</div> : points ? <div className="analytics-chart-wrap analytics-chart-enter">
       <div className="analytics-y-labels" aria-hidden="true"><span>{value(max)}</span><span>{value(max / 2)}</span><span>{value(0)}</span></div>
       <svg className="analytics-bar-chart" viewBox={`0 0 ${chartWidth} 190`} preserveAspectRatio="none" role="img" aria-label={`${title} por período`}>
         <line x1="0" y1="14" x2={chartWidth} y2="14" className="analytics-grid-line" />
@@ -55,7 +55,7 @@ function ChartCard({ title, description, chart, kind, loading }: { title: string
           const height = max > 0 ? amount / max * 145 : 0
           return <g key={`${chart.labels[index]}-${index}`}>
             <title>{chart.labels[index]}: {value(amount)}</title>
-            <rect className={`analytics-bar analytics-bar-${kind}`} x={x} y={168 - height} width={width} height={height} rx="4" />
+            <rect className={`analytics-bar analytics-bar-${kind}`} style={{ animationDelay: `${Math.min(index * 28, 350)}ms` }} x={x} y={168 - height} width={width} height={height} rx="4" />
           </g>
         })}
       </svg>

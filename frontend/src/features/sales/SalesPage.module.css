@@ -41,6 +41,36 @@
   font-weight: 700;
 }
 
+.featureScope :global(.resume-sale-button) {
+  min-height: 36px;
+  padding: 0 12px;
+  color: var(--accent-strong, #167452);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.featureScope :global(.sale-client) {
+  display: grid;
+  gap: 3px;
+  min-width: 140px;
+  max-width: 210px;
+}
+
+.featureScope :global(.sale-client strong) {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+
+.featureScope :global(.sale-client small) {
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 .featureScope :global(.amount-cell) {
   text-align: right !important;
   font-variant-numeric: tabular-nums;

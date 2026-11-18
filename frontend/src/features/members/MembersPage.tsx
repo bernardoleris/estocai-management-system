@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { CompanyMember, CompanyMemberCreateRequest, CompanyMemberRoleRequest, CompanyRole, ExistingCompanyMemberRequest } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import styles from './MembersPage.module.css'
@@ -112,7 +112,7 @@ export function MembersPage() {
       </> : <div className={styles.state}><span className={styles.emptyIcon} aria-hidden="true">♙</span><h3>{status === 'inactive' ? 'Nenhum membro inativo' : 'Nenhum membro encontrado'}</h3><p>{status === 'inactive' ? 'Membros desativados aparecerão aqui.' : 'Crie um novo usuário ou adicione uma conta existente para compartilhar o acesso à empresa.'}</p>{status !== 'inactive' && <button className="button-secondary" type="button" onClick={() => setDialogMode('create')}>Criar primeiro usuário</button>}</div>}
     </section>
 
-    {dialogMode && <MemberForm mode={dialogMode} onClose={() => setDialogMode(null)} onSaved={(name) => { setDialogMode(null); setNotice(`${name} agora tem acesso à empresa.`); setStatus('active'); setReload((value) => value + 1) }} />}
+    {dialogMode && <MemberForm mode={dialogMode} onClose={() => setDialogMode(null)} onSaved={(name) => startTransition(() => { setDialogMode(null); setNotice(`${name} agora tem acesso à empresa.`); setStatus('active'); setReload((value) => value + 1) })} />}
 
     {roleMember && <RoleDialog member={roleMember} busy={busy} onClose={() => setRoleMember(null)} onSave={(role) => void changeRole(role)} />}
 

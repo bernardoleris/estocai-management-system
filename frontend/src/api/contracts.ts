@@ -211,6 +211,8 @@ export interface Sale {
   adminLogin: string
   adminName: string | null
   clientId: number | null
+  clientName: string | null
+  clientDocumentType: 'CPF' | 'CNPJ' | null
   clientDocumentNumber: string | null
   items: SaleItem[]
 }

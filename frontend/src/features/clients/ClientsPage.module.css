@@ -30,6 +30,7 @@
 .formGrid, .addressFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
 .form label, .addressFields label { display: grid; min-width: 0; gap: 7px; color: #435047; font-size: 12px; font-weight: 650; }
 .form input:not([type="checkbox"]), .form select { width: 100%; min-height: 43px; padding: 9px 11px; border: 1px solid #dfe6e1; border-radius: 8px; background: white; color: #29352e; font-size: 13px; }
+.documentTypeSelect { min-height: 43px; border-radius: 8px; font-size: 13px; }
 .form input:focus, .form select:focus { border-color: #3b9e7f; box-shadow: 0 0 0 3px #1886661b; outline: none; }
 .spanTwo { grid-column: span 2; }
 .optional { color: #87938b; font-size: 11px; font-weight: 400; }

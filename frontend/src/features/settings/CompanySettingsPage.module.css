@@ -4,7 +4,7 @@
 .heading p { margin-bottom: 0; }
 .notice { padding: 12px 15px; border: 1px solid #b5e1d0; border-radius: 9px; background: #effaf5; color: #176b55; font-size: 14px; font-weight: 600; }
 .loading { display: grid; min-height: 230px; place-items: center; color: #68766e; font-size: 15px; }
-.columns { display: grid; grid-template-columns: minmax(0, 1.78fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.78fr) minmax(300px, 1fr); gap: 22px; align-items: stretch; }
 .formCard, .regionalCard { min-width: 0; padding: 23px; }
 .cardHeading { margin-bottom: 25px; }
 .cardHeading h2 { margin: 0 0 7px; color: #202b25; font-family: Manrope, sans-serif; font-size: 18px; font-weight: 750; }

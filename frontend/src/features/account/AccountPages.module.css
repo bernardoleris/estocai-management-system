@@ -17,16 +17,17 @@
 .cardHeading h2 { margin: 0 0 7px; color: #202b25; font-family: Manrope, sans-serif; font-size: 18px; font-weight: 750; }
 .cardHeading p { margin: 0; color: #68766e; font-size: 13px; line-height: 1.5; }
 .accountFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
-.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: #526158; font-size: 13px; font-weight: 650; }
-.field input, .readOnlyValue { width: 100%; min-height: 44px; padding: 11px 13px; border: 1px solid #dce5e0; border-radius: 9px; background: #f7f9f8; color: #26332c; font-size: 14px; font-weight: 450; }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 650; }
+.field input, .readOnlyValue { width: 100%; min-height: 44px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-muted); color: var(--ink); font-size: 14px; font-weight: 450; }
 .field input:focus-visible { outline: 3px solid #16826735; outline-offset: 2px; }
-.field > span:last-child, .field small { color: #77847c; font-size: 12px; font-weight: 400; line-height: 1.45; }
+.field > span:last-child, .field small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.45; }
 .readOnlyValue { display: flex; align-items: center; }
 .scopeNote { margin-top: 29px; padding: 16px 20px; border-radius: 10px; background: #eef5ff; }
 .scopeNote strong, .infoCard strong { color: #2756a8; font-size: 13px; }
 .scopeNote p, .infoCard p { margin: 7px 0 0; color: #526158; font-size: 13px; line-height: 1.55; }
 .infoCard { padding: 17px 20px; border: 1px solid #e3eae6; border-radius: 12px; background: #fff; }
 .textScaleGroup { min-width: 0; margin: 0; padding: 0; border: 0; }
+.appearanceGroup { margin-top: 14px; }
 .textScaleGroup legend { color: var(--ink); font-size: 14px; font-weight: 700; }
 .textScaleGroup > p { margin: 6px 0 13px; color: #77847c; font-size: 12px; }
 .textScaleOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }

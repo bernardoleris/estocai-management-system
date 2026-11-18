@@ -6,6 +6,7 @@
   color: #147558;
   font-size: 12px;
   font-weight: 700;
+  transition: color 140ms ease, text-decoration-color 140ms ease, transform 100ms ease;
 }
 
 .text-action:hover:not(:disabled) {
@@ -16,6 +17,61 @@
 
 .text-action:disabled {
   color: #7d8981;
+}
+
+.operations-notice,
+.form-success {
+  animation: feedback-enter 170ms ease-out both;
+}
+
+.table-state,
+.operations-state,
+.products-state,
+.recent-list,
+.alert-list,
+.operations-table-wrap,
+.sales-table-wrap,
+.products-table-wrap,
+.table-scroll {
+  animation: content-enter 150ms ease-out both;
+}
+
+@keyframes feedback-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes content-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.button-primary,
+.button-secondary,
+.icon-button,
+.notification-button,
+.profile-trigger,
+.nav-link {
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
+}
+
+.button-primary:active:not(:disabled),
+.button-secondary:active:not(:disabled),
+.text-action:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.notification-button:active:not(:disabled),
+.profile-trigger:active:not(:disabled),
+.nav-link:active {
+  transform: scale(.98);
+}
+
+.operations-table tbody tr,
+.sales-table tbody tr,
+.products-table tbody tr,
+.data-table tbody tr,
+.recent-row,
+.alert-row {
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .text-action-muted {

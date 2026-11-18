@@ -1,18 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { Client, ClientAddress, ClientRequest, Page } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
+import { ThemedSelect } from '../../shared/ui/ThemedSelect'
+import { formatDocument } from '../../shared/formatters'
 import styles from './ClientsPage.module.css'
 
 const PAGE_SIZE = 20
-function formatDocument(type: Client['documentType'], value: string) {
-  const digits = value.replace(/\D/g, '')
-  if (type === 'CPF' && digits.length === 11) return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
-  if (type === 'CNPJ' && digits.length === 14) return digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
-  return value
-}
-
+const today = new Date()
+const maxBirthDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
 function formatPhone(value: string | null) {
   if (!value) return '—'
   return value
@@ -116,12 +113,12 @@ export function ClientsPage() {
       </> : <div className={styles.state}><span className={styles.emptyIcon} aria-hidden="true">♙</span><h3>Nenhum cliente cadastrado</h3><p>Cadastre seus clientes para associá-los às vendas e manter os contatos organizados.</p><button className="button-secondary" type="button" onClick={() => setEditingClient(null)}>Cadastrar primeiro cliente</button></div>}
     </section>
 
-    {editingClient !== undefined && <ClientForm client={editingClient} onClose={() => setEditingClient(undefined)} onSaved={(created) => {
+    {editingClient !== undefined && <ClientForm client={editingClient} onClose={() => setEditingClient(undefined)} onSaved={(created) => startTransition(() => {
       setEditingClient(undefined)
       setNotice(created ? 'Cliente cadastrado com sucesso.' : 'Dados do cliente atualizados com sucesso.')
       if (created) setPageNumber(0)
       setReload((value) => value + 1)
-    }} />}
+    })} />}
 
     {statusClient && <Dialog labelledBy="client-status-title" describedBy="client-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingStatus} closeOnEscape={!savingStatus} onClose={() => setStatusClient(null)}>
       <DialogConfirmationIcon>{statusClient.user.active ? '!' : '✓'}</DialogConfirmationIcon>
@@ -218,8 +215,8 @@ function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClo
         <label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
         <label className={styles.spanTwo}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <label>Telefone <span className={styles.optional}>opcional</span><input type="tel" maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-        <label>Data de nascimento <span className={styles.optional}>opcional</span><input type="date" max={new Date().toISOString().slice(0, 10)} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} /></label>
-        <label>Tipo de documento<select value={documentType} onChange={(event) => setDocumentTypeAndClear(event.target.value as Client['documentType'])}><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option></select></label>
+        <label>Data de nascimento <span className={styles.optional}>opcional</span><input type="date" max={maxBirthDate} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} /></label>
+        <label>Tipo de documento<ThemedSelect className={styles.documentTypeSelect} label="Tipo de documento" value={documentType} onChange={(value) => setDocumentTypeAndClear(value as Client['documentType'])} options={[{ value: 'CPF', label: 'CPF' }, { value: 'CNPJ', label: 'CNPJ' }]} /></label>
         <label className={styles.documentField}>Número do documento<input id="client-document-number" inputMode="numeric" autoComplete="off" required maxLength={documentType === 'CPF' ? 14 : 18} value={formatDocument(documentType, documentNumber)} aria-invalid={Boolean(documentError)} aria-describedby={documentError ? 'client-document-number-error' : undefined} onChange={(event) => { setDocumentNumber(event.target.value.replace(/\D/g, '').slice(0, documentType === 'CPF' ? 11 : 14)); setDocumentError('') }} />{documentError && <span id="client-document-number-error" className={styles.fieldError} role="alert">{documentError}</span>}</label>
       </div>
       <label className={styles.addressToggle}><input type="checkbox" checked={addressEnabled} onChange={(event) => setAddressEnabled(event.target.checked)} /> Incluir endereço <span className={styles.optional}>opcional</span></label>

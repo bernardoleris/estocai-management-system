@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { startTransition, ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/http'
-import type { AvailableCompany, StockAlert } from '../api/contracts'
-import { useAuth } from '../auth/AuthContext'
+import type { AvailableCompany, Sale, StockAlert } from '../api/contracts'
+import { useAuth } from '../auth/useAuth'
 import { applyPreferences, clearAppliedPreferences, readPreferences } from '../features/account/preferences'
 import { NewSaleDialog } from '../features/sales/components/NewSaleDialog'
 import { Dialog, DialogConfirmationIcon, DialogFooter } from '../shared/ui/Dialog'
@@ -28,10 +28,11 @@ function NavIcon({ name }: { name: NavIconName }) {
 }
 
 export function AppShell({ children }: PropsWithChildren) {
-  const { session, logout, loadCompanies, switchCompany } = useAuth()
-  const { request } = useAuth()
+  const { session, logout, loadCompanies, switchCompany, request } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
   const [saleOpen, setSaleOpen] = useState(false)
+  const [saleToResume, setSaleToResume] = useState<Sale | null>(null)
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [companies, setCompanies] = useState<AvailableCompany[]>([])
@@ -46,10 +47,12 @@ export function AppShell({ children }: PropsWithChildren) {
   const [notificationError, setNotificationError] = useState('')
   const [busyAlertId, setBusyAlertId] = useState<number | null>(null)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [profileMenuClosing, setProfileMenuClosing] = useState(false)
   const notificationAnchorRef = useRef<HTMLDivElement>(null)
   const notificationButtonRef = useRef<HTMLButtonElement>(null)
   const profileAnchorRef = useRef<HTMLDivElement>(null)
   const notificationCloseTimeoutRef = useRef<number | null>(null)
+  const profileMenuCloseTimeoutRef = useRef<number | null>(null)
   const alertHighlightTimeoutRef = useRef<number | null>(null)
 
   const openNotifications = useCallback(() => {
@@ -79,8 +82,29 @@ export function AppShell({ children }: PropsWithChildren) {
     else openNotifications()
   }, [closeNotifications, notificationsOpen, openNotifications])
 
+  const openProfileMenu = useCallback(() => {
+    if (profileMenuCloseTimeoutRef.current !== null) window.clearTimeout(profileMenuCloseTimeoutRef.current)
+    profileMenuCloseTimeoutRef.current = null
+    setProfileMenuClosing(false)
+    setProfileMenuOpen(true)
+  }, [])
+
+  const closeProfileMenu = useCallback((restoreFocus = false) => {
+    if (profileMenuCloseTimeoutRef.current !== null) window.clearTimeout(profileMenuCloseTimeoutRef.current)
+    setProfileMenuOpen(false)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true'
+    const exitDelay = prefersReducedMotion ? 0 : 110
+    setProfileMenuClosing(exitDelay > 0)
+    profileMenuCloseTimeoutRef.current = window.setTimeout(() => {
+      setProfileMenuClosing(false)
+      profileMenuCloseTimeoutRef.current = null
+    }, exitDelay)
+    if (restoreFocus) window.requestAnimationFrame(() => profileAnchorRef.current?.querySelector<HTMLButtonElement>('.profile-trigger')?.focus())
+  }, [])
+
   useEffect(() => () => {
     if (notificationCloseTimeoutRef.current !== null) window.clearTimeout(notificationCloseTimeoutRef.current)
+    if (profileMenuCloseTimeoutRef.current !== null) window.clearTimeout(profileMenuCloseTimeoutRef.current)
     if (alertHighlightTimeoutRef.current !== null) window.clearTimeout(alertHighlightTimeoutRef.current)
   }, [])
 
@@ -94,20 +118,11 @@ export function AppShell({ children }: PropsWithChildren) {
     if (!session) return
     applyPreferences(readPreferences(session.login))
     return clearAppliedPreferences
-  }, [session?.login])
-
-  useEffect(() => {
-    if (!session) return
-    setCompanies((items) => items.map((company) => company.companyId === session.companyId ? { ...company, companyName: session.companyName } : company))
-  }, [session?.companyId, session?.companyName])
+  }, [session])
 
   useEffect(() => {
     let active = true
     let knownAlertIds: Set<number> | null = null
-    setNotificationsLoading(true)
-    setUnreadAlertItems([])
-    setUnreadAlerts(0)
-    setNotificationError('')
     const refreshAlerts = async () => {
       try {
         const items = await request<StockAlert[]>('/alerts/unread')
@@ -163,12 +178,11 @@ export function AppShell({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!profileMenuOpen) return
     function onPointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !profileAnchorRef.current?.contains(event.target)) setProfileMenuOpen(false)
+      if (event.target instanceof Node && !profileAnchorRef.current?.contains(event.target)) closeProfileMenu()
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setProfileMenuOpen(false)
-        profileAnchorRef.current?.querySelector<HTMLButtonElement>('.profile-trigger')?.focus()
+        closeProfileMenu(true)
       }
     }
     document.addEventListener('pointerdown', onPointerDown)
@@ -177,18 +191,29 @@ export function AppShell({ children }: PropsWithChildren) {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [profileMenuOpen])
+  }, [closeProfileMenu, profileMenuOpen])
 
   useEffect(() => {
-    const openSale = () => setSaleOpen(true)
+    const openSale = () => { setSaleToResume(null); setSaleOpen(true) }
+    const resumeSale = (event: Event) => {
+      const sale = (event as CustomEvent<Sale>).detail
+      if (sale?.status !== 'PENDING') return
+      setSaleToResume(sale)
+      setSaleOpen(true)
+    }
     window.addEventListener('estocai:open-sale', openSale)
-    return () => window.removeEventListener('estocai:open-sale', openSale)
+    window.addEventListener('estocai:resume-sale', resumeSale)
+    return () => { window.removeEventListener('estocai:open-sale', openSale); window.removeEventListener('estocai:resume-sale', resumeSale) }
   }, [])
 
   async function onCompanyChange(companyId: number) {
     if (companyId === session?.companyId) return
     setCompanyError('')
-    setProfileMenuOpen(false)
+    setNotificationsLoading(true)
+    setUnreadAlertItems([])
+    setUnreadAlerts(0)
+    setNotificationError('')
+    closeProfileMenu()
     setSwitching(true)
     try {
       await switchCompany(companyId)
@@ -209,6 +234,7 @@ export function AppShell({ children }: PropsWithChildren) {
   }
 
   const roleLabel = session?.role === 'COMPANY_OWNER' ? 'Proprietário' : session?.role === 'ADMIN' ? 'Administrador' : 'Operador'
+  const companyOptions = companies.map((company) => ({ value: String(company.companyId), label: company.companyId === session?.companyId ? session.companyName : company.companyName }))
 
   async function markAlertRead(alert: StockAlert) {
     setBusyAlertId(alert.id)
@@ -232,7 +258,7 @@ export function AppShell({ children }: PropsWithChildren) {
           <span className="brand-mark" aria-hidden="true">e</span><span>estocaí</span>
         </NavLink>
         <label className="company-switcher-label" htmlFor="company-switcher">Empresa ativa</label>
-        <ThemedSelect id="company-switcher" className="company-switcher" label="Empresa ativa" value={String(session?.companyId ?? '')} disabled={switching || companies.length < 2} onChange={(value) => void onCompanyChange(Number(value))} options={companies.length === 0 ? [{ value: String(session?.companyId ?? ''), label: session?.companyName ?? '' }] : companies.map((company) => ({ value: String(company.companyId), label: company.companyName }))} />
+        <ThemedSelect id="company-switcher" className="company-switcher" label="Empresa ativa" value={String(session?.companyId ?? '')} disabled={switching || companies.length < 2} onChange={(value) => void onCompanyChange(Number(value))} options={companies.length === 0 ? [{ value: String(session?.companyId ?? ''), label: session?.companyName ?? '' }] : companyOptions} />
         {companyError && <p className="switch-error" role="alert">{companyError}</p>}
         <nav className="sidebar-navigation" aria-label="Navegação principal">
           <div className="nav-group">
@@ -258,7 +284,10 @@ export function AppShell({ children }: PropsWithChildren) {
           <div className="topbar-company">{session?.companyName}</div>
           <div className="notification-anchor" ref={notificationAnchorRef}>
             <button ref={notificationButtonRef} className={`notification-button${recentAlertIds.length ? ' notification-button-new' : ''}`} aria-label={`Alertas${unreadAlerts ? `, ${unreadAlerts} não lidos` : ''}`} aria-expanded={notificationsOpen} aria-controls="notification-popover" onClick={toggleNotifications}>
-              <span aria-hidden="true">♧</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                <path d="M10 21h4" />
+              </svg>
               {unreadAlerts > 0 && <i aria-label={`${unreadAlerts} alertas não lidos`} />}
             </button>
             {(notificationsOpen || notificationsClosing) && <section id="notification-popover" className={`notification-popover${notificationsClosing ? ' notification-popover-closing' : ''}`} aria-label="Central de alertas" aria-live="polite" aria-hidden={notificationsClosing}>
@@ -283,34 +312,34 @@ export function AppShell({ children }: PropsWithChildren) {
             </section>}
           </div>
           <div className="profile-anchor" ref={profileAnchorRef}>
-            <button className="profile-trigger" type="button" aria-label={`Conta de ${session?.login ?? 'usuário'}`} aria-expanded={profileMenuOpen} aria-controls="profile-menu" onClick={() => setProfileMenuOpen((open) => !open)}>
+            <button className="profile-trigger" type="button" aria-label={`Conta de ${session?.login ?? 'usuário'}`} aria-expanded={profileMenuOpen} aria-controls="profile-menu" onClick={() => profileMenuOpen ? closeProfileMenu() : openProfileMenu()}>
               <span className="profile-avatar" aria-hidden="true">{session?.login.slice(0, 1).toLocaleUpperCase('pt-BR')}</span>
               <span className="profile-chevron" aria-hidden="true">⌄</span>
             </button>
-            {profileMenuOpen && <section className="profile-menu" id="profile-menu" aria-label="Menu da conta">
+            {(profileMenuOpen || profileMenuClosing) && <section className={`profile-menu${profileMenuClosing ? ' profile-menu-closing' : ''}`} id="profile-menu" aria-label="Menu da conta" aria-hidden={profileMenuClosing}>
               <div className="profile-menu-heading">
                 <span className="profile-avatar" aria-hidden="true">{session?.login.slice(0, 1).toLocaleUpperCase('pt-BR')}</span>
                 <span><strong>{session?.login}</strong><small>{roleLabel} · {session?.companyName}</small></span>
               </div>
-              <NavLink className="profile-menu-link" to="/account/profile" onClick={() => setProfileMenuOpen(false)}>
+              <NavLink className="profile-menu-link" to="/account/profile" onClick={() => closeProfileMenu()}>
                 <strong>Minha conta</strong><small>Perfil, segurança e acessibilidade</small>
               </NavLink>
               {session?.role === 'COMPANY_OWNER' && <>
-                <NavLink className="profile-menu-link" to="/company-settings" onClick={() => setProfileMenuOpen(false)}>
+                <NavLink className="profile-menu-link" to="/company-settings" onClick={() => closeProfileMenu()}>
                   <strong>Configurações da empresa</strong><small>Dados da empresa ativa</small>
                 </NavLink>
-                <NavLink className="profile-menu-link" to="/members" onClick={() => setProfileMenuOpen(false)}>
+                <NavLink className="profile-menu-link" to="/members" onClick={() => closeProfileMenu()}>
                   <strong>Membros e acessos</strong><small>Equipe e permissões</small>
                 </NavLink>
               </>}
-              <button className="profile-menu-logout" type="button" onClick={() => { setProfileMenuOpen(false); setLogoutConfirmOpen(true) }}>Sair da conta</button>
+              <button className="profile-menu-logout" type="button" onClick={() => { closeProfileMenu(); setLogoutConfirmOpen(true) }}>Sair da conta</button>
             </section>}
           </div>
         </header>
-        <div className="page-content">{children}</div>
+        <div className="page-content"><ViewTransition default="none" update="page-change"><div className="route-view">{children}</div></ViewTransition></div>
       </main>
       <button className="global-sale-button" type="button" onClick={() => setSaleOpen(true)}><span aria-hidden="true">＋</span> Nova venda</button>
-      <NewSaleDialog open={saleOpen} onClose={() => setSaleOpen(false)} onCompleted={() => { setSaleOpen(false); window.dispatchEvent(new Event('estocai:sale-created')); if (location.pathname !== '/sales') navigate('/sales') }} />
+      <NewSaleDialog open={saleOpen} saleToResume={saleToResume} onClose={() => startTransition(() => { setSaleOpen(false); setSaleToResume(null) })} onCompleted={() => { startTransition(() => { setSaleOpen(false); setSaleToResume(null) }); window.dispatchEvent(new Event('estocai:sale-created')); if (location.pathname !== '/sales') navigate('/sales') }} />
       {logoutConfirmOpen && <Dialog labelledBy="logout-confirm-title" describedBy="logout-confirm-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!loggingOut} closeOnEscape={!loggingOut} onClose={() => setLogoutConfirmOpen(false)}>
         <DialogConfirmationIcon>↪</DialogConfirmationIcon>
         <h2 id="logout-confirm-title">Sair da conta?</h2>

@@ -381,6 +381,17 @@
   font-size: 14px;
 }
 
+.product-form-select {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.product-form-select :global(.themed-select-trigger) {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
 .product-form textarea {
   min-height: 90px;
   resize: vertical;

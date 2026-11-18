@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { readPreferences, savePreferences as persistPreferences, type AccountPreferences, type TextScale, type ThemePreference } from './preferences'
 import styles from './AccountPages.module.css'
 
@@ -55,7 +55,7 @@ export function AccessibilityPage() {
         </div>
       </fieldset>
 
-      <fieldset className={styles.textScaleGroup}>
+      <fieldset className={`${styles.textScaleGroup} ${styles.appearanceGroup}`}>
         <legend>Aparência</legend>
         <p>Escolha o tema desta interface neste navegador.</p>
         <div className={styles.themeOptions}>

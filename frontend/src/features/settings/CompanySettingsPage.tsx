@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { CompanySettings, CompanySettingsRequest } from '../../api/contracts'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import styles from './CompanySettingsPage.module.css'
 
 const timezones = [
