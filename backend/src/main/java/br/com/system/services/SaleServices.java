@@ -304,6 +304,8 @@ public class SaleServices {
         if (entity.getClient() != null) {
             dto.setClientId(entity.getClient().getId());
             dto.setClientDocumentNumber(entity.getClient().getDocumentNumber());
+            dto.setClientDocumentType(entity.getClient().getDocumentType());
+            dto.setClientName(entity.getClient().getUser().getFirstName() + " " + entity.getClient().getUser().getLastName());
         }
 
         List<SaleItemResponseDTO> items = new ArrayList<>();

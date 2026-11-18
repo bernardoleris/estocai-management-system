@@ -28,6 +28,8 @@ public class SaleResponseDTO implements Serializable {
     private String adminLogin;
     private String adminName;
     private Long clientId;
+    private String clientName;
+    private br.com.system.enums.DocumentType clientDocumentType;
     private String clientDocumentNumber;
     private List<SaleItemResponseDTO> items;
 
