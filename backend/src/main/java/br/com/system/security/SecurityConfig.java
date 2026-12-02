@@ -79,6 +79,7 @@ public class SecurityConfig {
                         .requestMatchers("/categories/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
                         .requestMatchers("/brands/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
                         .requestMatchers("/users/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+                        .requestMatchers("/alerts/assignees").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
 
                         // rotas do OWNER, ADMIN e OPERATOR
                         .requestMatchers("/products/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")

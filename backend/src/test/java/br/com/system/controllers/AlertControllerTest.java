@@ -7,12 +7,11 @@ import org.junit.jupiter.api.Test;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.hamcrest.Matchers.nullValue;
 
 class AlertControllerTest extends AbstractIntegrationTest {
 
     @Test
-    void shouldCreateActiveUnreadAlertForProduct() {
+    void shouldCreateActiveAlertRuleForProduct() {
         createAlert(alertBody("LOW_STOCK", 5, "Product stock is low"))
                 .statusCode(201)
                 .body("id", notNullValue())
@@ -21,10 +20,8 @@ class AlertControllerTest extends AbstractIntegrationTest {
                 .body("message", equalTo("Product stock is low"))
                 .body("productId", equalTo(1))
                 .body("productName", equalTo("Test Product"))
-                .body("adminId", equalTo(1))
-                .body("adminLogin", equalTo("admin"))
-                .body("read", equalTo(false))
-                .body("readAt", nullValue())
+                .body("createdByAdminId", equalTo(1))
+                .body("createdByAdminLogin", equalTo("admin"))
                 .body("active", equalTo(true));
     }
 
@@ -51,26 +48,19 @@ class AlertControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldMarkAlertAsReadAndExcludeItFromUnreadList() {
-        Long alertId = createAlert(alertBody("LOW_STOCK", 5, "Unread alert"))
-                .statusCode(201)
-                .extract()
-                .jsonPath()
-                .getLong("id");
+    void shouldCreateAndReadNotificationForCurrentMembership() {
+        createAlert(alertBody("LOW_STOCK", 20, "Unread alert"))
+                .statusCode(201);
 
-        given().auth().oauth2(ownerAccessToken()).when().get("/alerts/unread")
-                .then().statusCode(200).body("size()", equalTo(1));
+        Long notificationId = given().auth().oauth2(ownerAccessToken()).when().get("/notifications/unread")
+                .then().statusCode(200).body("size()", equalTo(1))
+                .extract().jsonPath().getLong("[0].id");
 
-        given()
-                .auth().oauth2(ownerAccessToken())
-                .when()
-                .patch("/alerts/{id}/read", alertId)
-                .then()
-                .statusCode(200)
-                .body("read", equalTo(true))
-                .body("readAt", notNullValue());
+        given().auth().oauth2(ownerAccessToken())
+                .when().patch("/notifications/{id}/read", notificationId)
+                .then().statusCode(200).body("readAt", notNullValue());
 
-        given().auth().oauth2(ownerAccessToken()).when().get("/alerts/unread")
+        given().auth().oauth2(ownerAccessToken()).when().get("/notifications/unread")
                 .then().statusCode(200).body("size()", equalTo(0));
     }
 
@@ -82,7 +72,7 @@ class AlertControllerTest extends AbstractIntegrationTest {
                 .then().statusCode(200).body("size()", equalTo(1));
 
         given().auth().oauth2(ownerAccessToken()).when().get("/alerts/admin/{id}", 1)
-                .then().statusCode(200).body("size()", equalTo(1)).body("[0].adminId", equalTo(1));
+                .then().statusCode(200).body("size()", equalTo(1)).body("[0].createdByAdminId", equalTo(1));
 
         given().auth().oauth2(ownerAccessToken()).when().get("/alerts/product/{id}", 1)
                 .then().statusCode(200).body("size()", equalTo(1)).body("[0].productId", equalTo(1));

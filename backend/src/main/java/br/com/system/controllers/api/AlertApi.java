@@ -2,6 +2,7 @@ package br.com.system.controllers.api;
 
 import br.com.system.data.dto.request.AlertRequestDTO;
 import br.com.system.data.dto.response.AlertResponseDTO;
+import br.com.system.data.dto.response.AlertAssigneeResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -36,14 +37,14 @@ public interface AlertApi {
     })
     List<AlertResponseDTO> findActive();
 
-    @Operation(summary = "List unread alerts", description = "Returns all unread alerts.")
+    @Operation(summary = "List assignable administrators", description = "Returns active owners and administrators in the active company.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Alerts found",
                     content = @Content(mediaType = "application/json",
-                            array = @ArraySchema(schema = @Schema(implementation = AlertResponseDTO.class)))),
+                            array = @ArraySchema(schema = @Schema(implementation = AlertAssigneeResponseDTO.class)))),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
-    List<AlertResponseDTO> findUnread();
+    List<AlertAssigneeResponseDTO> findAssignees();
 
     @Operation(summary = "List alerts by administrator", description = "Returns alerts linked to the informed administrator.")
     @ApiResponses({
@@ -95,16 +96,6 @@ public interface AlertApi {
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     AlertResponseDTO update(@PathVariable("id") Long id, @RequestBody AlertRequestDTO alert);
-
-    @Operation(summary = "Mark alert as read", description = "Marks the alert as read.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Alert updated successfully",
-                    content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = AlertResponseDTO.class))),
-            @ApiResponse(responseCode = "404", description = "Alert not found", content = @Content),
-            @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
-    })
-    AlertResponseDTO markAsRead(@PathVariable("id") Long id);
 
     @Operation(summary = "Delete alert", description = "Deletes the alert.")
     @ApiResponses({

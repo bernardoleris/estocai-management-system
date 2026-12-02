@@ -262,20 +262,41 @@ export interface StockAlert {
   id: number
   productId: number
   productName: string
-  adminId: number | null
-  adminLogin: string | null
-  adminName: string | null
+  createdByAdminId: number | null
+  createdByAdminLogin: string | null
+  createdByAdminName: string | null
+  assignedAdminId: number | null
+  assignedAdminLogin: string | null
+  assignedAdminName: string | null
   type: AlertType
   minimumQuantity: number
   message: string
   createdAt: string
-  readAt: string | null
-  read: boolean
   active: boolean
+}
+
+export interface AlertAssignee {
+  id: number
+  login: string
+  name: string
+}
+
+export interface StockNotification {
+  id: number
+  alertId: number
+  productId: number
+  productName: string
+  type: AlertType
+  minimumQuantity: number
+  quantityAtTrigger: number
+  message: string
+  createdAt: string
+  readAt: string | null
 }
 
 export interface AlertRequest {
   productId: number
+  assignedAdminId: number | null
   type: AlertType
   minimumQuantity: number
   message: string

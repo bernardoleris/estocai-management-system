@@ -9,16 +9,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
-import java.util.Optional;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AlertServicesTest {
-
     @Mock
     private AlertRepository alertRepository;
 
@@ -29,21 +26,12 @@ class AlertServicesTest {
     private AlertServices alertServices;
 
     @Test
-    void shouldMarkAlertAsReadAndRecordReadDate() {
+    void shouldReturnAlertsForTheActiveCompany() {
         Alert alert = new Alert();
         alert.setId(1L);
-        alert.setRead(false);
-        alert.setActive(true);
         when(currentCompany.getId()).thenReturn(1L);
-        when(alertRepository.findByIdAndCompanyId(1L, 1L)).thenReturn(Optional.of(alert));
-        when(alertRepository.save(alert)).thenReturn(alert);
+        when(alertRepository.findByCompanyId(1L)).thenReturn(List.of(alert));
 
-        LocalDateTime beforeMarkingAsRead = LocalDateTime.now();
-        alertServices.markAsRead(1L);
-
-        assertThat(alert.getRead()).isTrue();
-        assertThat(alert.getReadAt()).isAfterOrEqualTo(beforeMarkingAsRead);
-        assertThat(alert.getActive()).isTrue();
-        verify(alertRepository).save(alert);
+        assertThat(alertServices.findAll()).hasSize(1);
     }
 }

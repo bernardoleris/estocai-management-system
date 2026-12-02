@@ -17,4 +17,14 @@ public class CurrentCompany {
 
         throw new AccessDeniedException("Active company context is required!");
     }
+
+    public Long getMembershipId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication != null && authentication.getPrincipal() instanceof TenantPrincipal principal) {
+            return principal.getMembershipId();
+        }
+
+        throw new AccessDeniedException("Active company membership is required!");
+    }
 }

@@ -22,6 +22,8 @@ public class AlertRequestDTO implements Serializable {
     @NotNull(message = "Product is required")
     private Long productId;
 
+    private Long assignedAdminId;
+
     @NotNull(message = "Alert type is required")
     private AlertType type;
 

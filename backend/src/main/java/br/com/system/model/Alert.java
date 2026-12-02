@@ -31,7 +31,7 @@ public class Alert implements Serializable {
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "admin_id", nullable = false)
-    private Administrator admin;
+    private Administrator createdBy;
 
     @Column(name = "alert_type", nullable = false)
     @Enumerated(EnumType.STRING)
@@ -47,14 +47,12 @@ public class Alert implements Serializable {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "read_at")
-    private LocalDateTime readAt;
-
-    @Column(name = "is_read", nullable = false)
-    private Boolean read;
-
     @Column(name = "active", nullable = false)
     private Boolean active = true;
+
+    @ManyToOne
+    @JoinColumn(name = "assigned_admin_id")
+    private Administrator assignedAdmin;
 
     @ManyToOne
     @JoinColumn(name = "company_id", nullable = false)
@@ -62,10 +60,6 @@ public class Alert implements Serializable {
 
     @PrePersist
     public void prePersist() {
-        if (this.read == null) {
-            this.read = false;
-        }
-
         if (this.active == null) {
             this.active = true;
         }

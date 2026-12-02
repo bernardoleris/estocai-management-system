@@ -1,8 +1,11 @@
 package br.com.system.services;
 
 import br.com.system.data.dto.request.AlertRequestDTO;
+import br.com.system.data.dto.response.AlertAssigneeResponseDTO;
 import br.com.system.data.dto.response.AlertResponseDTO;
+import br.com.system.enums.CompanyRole;
 import br.com.system.exception.ResourceNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import br.com.system.model.Administrator;
 import br.com.system.model.Alert;
 import br.com.system.model.Product;
@@ -16,12 +19,14 @@ import br.com.system.security.TenantPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.logging.Logger;
 
 @Service
+@Transactional(readOnly = true)
 public class AlertServices {
     private final Logger logger = Logger.getLogger(AlertServices.class.getName());
 
@@ -37,15 +42,19 @@ public class AlertServices {
 
     private final CurrentCompany currentCompany;
 
+    private final StockNotificationService stockNotificationService;
+
     public AlertServices(AlertRepository alertRepository, ProductRepository productRepository,
                          AdministratorRepository administratorRepository, CompanyRepository companyRepository,
-                         CompanyMembershipRepository membershipRepository, CurrentCompany currentCompany) {
+                         CompanyMembershipRepository membershipRepository, CurrentCompany currentCompany,
+                         StockNotificationService stockNotificationService) {
         this.alertRepository = alertRepository;
         this.productRepository = productRepository;
         this.administratorRepository = administratorRepository;
         this.companyRepository = companyRepository;
         this.membershipRepository = membershipRepository;
         this.currentCompany = currentCompany;
+        this.stockNotificationService = stockNotificationService;
     }
 
     public List<AlertResponseDTO> findAll() {
@@ -64,11 +73,19 @@ public class AlertServices {
                 .toList();
     }
 
-    public List<AlertResponseDTO> findUnread() {
-        logger.info("Finding unread alerts!");
-
-        return alertRepository.findByCompanyIdAndReadFalseAndActiveTrue(currentCompany.getId()).stream()
-                .map(this::toResponseDTO)
+    public List<AlertAssigneeResponseDTO> findAssignees() {
+        return membershipRepository.findByCompanyIdOrderByIdAsc(currentCompany.getId()).stream()
+                .filter(membership -> Boolean.TRUE.equals(membership.getActive()))
+                .filter(membership -> membership.getRole() == CompanyRole.COMPANY_OWNER || membership.getRole() == CompanyRole.ADMIN)
+                .map(membership -> administratorRepository.findByUserId(membership.getUser().getId()).orElse(null))
+                .filter(java.util.Objects::nonNull)
+                .map(administrator -> {
+                    AlertAssigneeResponseDTO dto = new AlertAssigneeResponseDTO();
+                    dto.setId(administrator.getId());
+                    dto.setLogin(administrator.getLogin());
+                    dto.setName(administrator.getUser().getFirstName() + " " + administrator.getUser().getLastName());
+                    return dto;
+                })
                 .toList();
     }
 
@@ -77,7 +94,7 @@ public class AlertServices {
 
         findAdministrator(adminId);
 
-        return alertRepository.findByCompanyIdAndAdminIdAndActiveTrue(currentCompany.getId(), adminId).stream()
+        return alertRepository.findByCompanyIdAndCreatedByIdAndActiveTrue(currentCompany.getId(), adminId).stream()
                 .map(this::toResponseDTO)
                 .toList();
     }
@@ -98,35 +115,33 @@ public class AlertServices {
         return toResponseDTO(findAlert(id));
     }
 
+    @Transactional
     public AlertResponseDTO create(AlertRequestDTO dto) {
         logger.info("Creating one alert!");
 
+        Product product = stockNotificationService.lockProductForRule(findProduct(dto.getProductId()));
         Alert entity = new Alert();
-        setAlertFields(entity, dto);
+        entity.setCreatedBy(findAdminFromToken());
+        setAlertFields(entity, dto, product);
         entity.setCompany(companyRepository.getReferenceById(currentCompany.getId()));
-
-        return toResponseDTO(alertRepository.save(entity));
+        Alert saved = alertRepository.save(entity);
+        stockNotificationService.notifyIfCurrentlyTriggered(saved);
+        return toResponseDTO(saved);
     }
 
+    @Transactional
     public AlertResponseDTO update(Long id, AlertRequestDTO dto) {
         logger.info("Updating one alert!");
 
         Alert entity = findAlert(id);
-        setAlertFields(entity, dto);
-
-        return toResponseDTO(alertRepository.save(entity));
+        Product product = stockNotificationService.lockProductForRule(findProduct(dto.getProductId()));
+        setAlertFields(entity, dto, product);
+        Alert saved = alertRepository.save(entity);
+        stockNotificationService.notifyIfCurrentlyTriggered(saved);
+        return toResponseDTO(saved);
     }
 
-    public AlertResponseDTO markAsRead(Long id) {
-        logger.info("Marking one alert as read!");
-
-        Alert entity = findAlert(id);
-        entity.setRead(true);
-        entity.setReadAt(LocalDateTime.now());
-
-        return toResponseDTO(alertRepository.save(entity));
-    }
-
+    @Transactional
     public void delete(Long id) {
         logger.info("Deleting one alert!");
 
@@ -135,15 +150,38 @@ public class AlertServices {
         alertRepository.save(entity);
     }
 
-    private void setAlertFields(Alert entity, AlertRequestDTO dto) {
-        Product product = findProduct(dto.getProductId());
-        Administrator admin = findAdminFromToken();
+    private void setAlertFields(Alert entity, AlertRequestDTO dto, Product product) {
+        Long currentAssignedAdminId = entity.getAssignedAdmin() == null ? null : entity.getAssignedAdmin().getId();
+        if (!canManageAssignments() && !Objects.equals(currentAssignedAdminId, dto.getAssignedAdminId())) {
+            throw new AccessDeniedException("Only company owners and administrators can change alert assignment!");
+        }
 
         entity.setProduct(product);
-        entity.setAdmin(admin);
+        if (!Objects.equals(currentAssignedAdminId, dto.getAssignedAdminId())) {
+            entity.setAssignedAdmin(dto.getAssignedAdminId() == null ? null : findAssignableAdmin(dto.getAssignedAdminId()));
+        }
         entity.setType(dto.getType());
         entity.setMinimumQuantity(dto.getMinimumQuantity());
         entity.setMessage(dto.getMessage());
+    }
+
+    private Administrator findAssignableAdmin(Long adminId) {
+        Administrator administrator = findAdministrator(adminId);
+        CompanyRole role = membershipRepository.findByCompanyIdAndUserIdAndActiveTrue(
+                        currentCompany.getId(), administrator.getUser().getId())
+                .map(membership -> membership.getRole())
+                .orElseThrow(() -> new ResourceNotFoundException("No active administrator found for this company!"));
+        if (role != CompanyRole.COMPANY_OWNER && role != CompanyRole.ADMIN) {
+            throw new ResourceNotFoundException("No assignable administrator found for this company!");
+        }
+        return administrator;
+    }
+
+    private boolean canManageAssignments() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_OWNER")
+                        || authority.getAuthority().equals("ROLE_ADMIN"));
     }
 
     private Administrator findAdminFromToken() {
@@ -185,8 +223,6 @@ public class AlertServices {
         dto.setMinimumQuantity(entity.getMinimumQuantity());
         dto.setMessage(entity.getMessage());
         dto.setCreatedAt(entity.getCreatedAt());
-        dto.setReadAt(entity.getReadAt());
-        dto.setRead(entity.getRead());
         dto.setActive(entity.getActive());
 
         if (entity.getProduct() != null) {
@@ -194,10 +230,16 @@ public class AlertServices {
             dto.setProductName(entity.getProduct().getName());
         }
 
-        if (entity.getAdmin() != null) {
-            dto.setAdminId(entity.getAdmin().getId());
-            dto.setAdminLogin(entity.getAdmin().getLogin());
-            dto.setAdminName(entity.getAdmin().getUser().getFirstName() + " " + entity.getAdmin().getUser().getLastName());
+        if (entity.getCreatedBy() != null) {
+            dto.setCreatedByAdminId(entity.getCreatedBy().getId());
+            dto.setCreatedByAdminLogin(entity.getCreatedBy().getLogin());
+            dto.setCreatedByAdminName(entity.getCreatedBy().getUser().getFirstName() + " " + entity.getCreatedBy().getUser().getLastName());
+        }
+
+        if (entity.getAssignedAdmin() != null) {
+            dto.setAssignedAdminId(entity.getAssignedAdmin().getId());
+            dto.setAssignedAdminLogin(entity.getAssignedAdmin().getLogin());
+            dto.setAssignedAdminName(entity.getAssignedAdmin().getUser().getFirstName() + " " + entity.getAssignedAdmin().getUser().getLastName());
         }
 
         return dto;

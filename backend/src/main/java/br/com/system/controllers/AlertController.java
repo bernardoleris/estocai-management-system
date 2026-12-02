@@ -3,6 +3,7 @@ package br.com.system.controllers;
 import br.com.system.controllers.api.AlertApi;
 import br.com.system.data.dto.request.AlertRequestDTO;
 import br.com.system.data.dto.response.AlertResponseDTO;
+import br.com.system.data.dto.response.AlertAssigneeResponseDTO;
 import br.com.system.services.AlertServices;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -35,13 +36,10 @@ public class AlertController implements AlertApi {
         return service.findActive();
     }
 
-    @GetMapping(
-            value = "/unread",
-            produces = MediaType.APPLICATION_JSON_VALUE
-    )
+    @GetMapping(value = "/assignees", produces = MediaType.APPLICATION_JSON_VALUE)
     @Override
-    public List<AlertResponseDTO> findUnread() {
-        return service.findUnread();
+    public List<AlertAssigneeResponseDTO> findAssignees() {
+        return service.findAssignees();
     }
 
     @GetMapping(
@@ -90,15 +88,6 @@ public class AlertController implements AlertApi {
             @PathVariable("id") Long id,
             @RequestBody @Valid AlertRequestDTO alert) {
         return service.update(id, alert);
-    }
-
-    @PatchMapping(
-            value = "/{id}/read",
-            produces = MediaType.APPLICATION_JSON_VALUE
-    )
-    @Override
-    public AlertResponseDTO markAsRead(@PathVariable("id") Long id) {
-        return service.markAsRead(id);
     }
 
     @DeleteMapping(value = "/{id}")

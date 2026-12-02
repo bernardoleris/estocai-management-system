@@ -17,15 +17,16 @@ public class AlertResponseDTO implements Serializable {
     private Long id;
     private Long productId;
     private String productName;
-    private Long adminId;
-    private String adminLogin;
-    private String adminName;
+    private Long createdByAdminId;
+    private String createdByAdminLogin;
+    private String createdByAdminName;
+    private Long assignedAdminId;
+    private String assignedAdminLogin;
+    private String assignedAdminName;
     private AlertType type;
     private Integer minimumQuantity;
     private String message;
     private LocalDateTime createdAt;
-    private LocalDateTime readAt;
-    private Boolean read;
     private Boolean active;
 
     public AlertResponseDTO() {}

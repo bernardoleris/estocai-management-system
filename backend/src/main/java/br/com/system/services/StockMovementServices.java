@@ -264,13 +264,12 @@ public class StockMovementServices {
     }
 
     private void applyAdjustment(StockMovementItem item, Product product, int quantityReal) {
-        int quantityBefore = product.getQuantity();
+        int quantityBefore = inventoryService.setQuantity(product, quantityReal);
         int difference = quantityReal - quantityBefore;
 
         item.setQuantityBefore(quantityBefore);
         item.setQuantityDifference(difference);
 
-        inventoryService.setQuantity(product, quantityReal);
     }
 
     private void reverseMovement(StockMovement movement) {
