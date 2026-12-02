@@ -32,11 +32,11 @@ const emptyData: AnalyticsData = {
   productsWithoutSales: [],
 }
 
-function ChartCard({ title, description, chart, kind, loading }: { title: string; description: string; chart: AnalyticsChart; kind: 'sales' | 'revenue'; loading: boolean }) {
+function ChartCard({ title, description, chart, kind, loading, monthly }: { title: string; description: string; chart: AnalyticsChart; kind: 'sales' | 'revenue'; loading: boolean; monthly: boolean }) {
   const max = Math.max(...chart.data.map(Number), 0)
   const points = chart.data.length
   const step = Math.max(1, Math.ceil(points / 6))
-  const chartWidth = Math.max(points * 30, 300)
+  const chartWidth = monthly ? Math.max(points * 56, 336) : Math.max(points * 30, 300)
   const columnWidth = chartWidth / Math.max(points, 1)
   const value = kind === 'revenue' ? (amount: number) => money.format(amount) : (amount: number) => `${integer.format(amount)} ${amount === 1 ? 'venda' : 'vendas'}`
 
@@ -44,7 +44,7 @@ function ChartCard({ title, description, chart, kind, loading }: { title: string
     <div className="data-card-header"><div><h2>{title}</h2><p>{description}</p></div><span className={`analytics-legend analytics-legend-${kind}`}><i /> {kind === 'sales' ? 'Vendas concluídas' : 'Faturamento'}</span></div>
     {loading ? <div className="analytics-empty-chart">Carregando gráfico…</div> : points ? <div className="analytics-chart-wrap analytics-chart-enter">
       <div className="analytics-y-labels" aria-hidden="true"><span>{value(max)}</span><span>{value(max / 2)}</span><span>{value(0)}</span></div>
-      <svg className="analytics-bar-chart" viewBox={`0 0 ${chartWidth} 190`} preserveAspectRatio="none" role="img" aria-label={`${title} por período`}>
+      <div className="analytics-chart-scroll"><div className="analytics-chart-content" style={monthly ? { minWidth: `${chartWidth}px` } : undefined}><svg className="analytics-bar-chart" viewBox={`0 0 ${chartWidth} 190`} preserveAspectRatio="none" role="img" aria-label={`${title} por período`}>
         <line x1="0" y1="14" x2={chartWidth} y2="14" className="analytics-grid-line" />
         <line x1="0" y1="91" x2={chartWidth} y2="91" className="analytics-grid-line" />
         <line x1="0" y1="168" x2={chartWidth} y2="168" className="analytics-grid-line" />
@@ -59,7 +59,9 @@ function ChartCard({ title, description, chart, kind, loading }: { title: string
           </g>
         })}
       </svg>
-      <div className="analytics-x-labels" aria-hidden="true">{chart.labels.map((label, index) => index % step === 0 || index === points - 1 ? <span key={`${label}-${index}`}>{label}</span> : <span key={`${label}-${index}`} />)}</div>
+      <div className="analytics-x-labels" aria-hidden="true">{chart.labels.map((label, index) => monthly || index % step === 0 || index === points - 1 ? <span key={`${label}-${index}`}>{label}</span> : <span key={`${label}-${index}`} />)}</div>
+      </div>
+      </div>
       <details className="analytics-chart-data"><summary>Ver dados do gráfico</summary><div className="analytics-chart-data-list">{chart.labels.map((label, index) => <span key={`${label}-${index}`}><strong>{label}</strong>{value(Number(chart.data[index]) || 0)}</span>)}</div></details>
     </div> : <div className="analytics-empty-chart">Nenhuma venda concluída neste período.</div>}
   </article>
@@ -117,6 +119,7 @@ export function AnalyticsPage() {
   const completedSales = data.sales.data.reduce((sum, value) => sum + Number(value || 0), 0)
   const revenue = data.revenue.data.reduce((sum, value) => sum + Number(value || 0), 0)
   const averageTicket = completedSales > 0 ? revenue / completedSales : 0
+  const monthly = period === 'LAST_6_MONTHS' || period === 'LAST_12_MONTHS' || period === 'CURRENT_YEAR'
 
   return <section className="page-section analytics-page">
     <header className="page-heading analytics-heading"><div><span className="eyebrow">DESEMPENHO DO NEGÓCIO</span><h1>Análises</h1><p>Acompanhe vendas, faturamento e produtos da sua empresa.</p></div><div className="analytics-controls"><span className="analytics-period-label">Período</span><ThemedSelect label="Período" value={period} options={periods} onChange={(value) => setPeriod(value as AnalyticsPeriod)} /><button className="button-secondary refresh-button" type="button" onClick={() => void load()} disabled={loading}><span aria-hidden="true">↻</span> Atualizar</button></div></header>
@@ -129,8 +132,8 @@ export function AnalyticsPage() {
     </div>
     {loading && <p className="analytics-loading" role="status">Carregando análises…</p>}
     <div className="analytics-chart-grid" aria-busy={loading}>
-      <ChartCard title="Vendas ao longo do tempo" description="Quantidade de vendas concluídas" chart={data.sales} kind="sales" loading={loading} />
-      <ChartCard title="Faturamento ao longo do tempo" description="Valor total de vendas concluídas" chart={data.revenue} kind="revenue" loading={loading} />
+      <ChartCard title="Vendas ao longo do tempo" description="Quantidade de vendas concluídas" chart={data.sales} kind="sales" loading={loading} monthly={monthly} />
+      <ChartCard title="Faturamento ao longo do tempo" description="Valor total de vendas concluídas" chart={data.revenue} kind="revenue" loading={loading} monthly={monthly} />
     </div>
     <div className="analytics-ranking-grid" aria-busy={loading}>
       <RankedBars title="Produtos mais vendidos" description="Unidades vendidas no período" kind="product" loading={loading} items={data.topProducts.map((item) => ({ id: item.productId, label: item.productName, value: item.totalSold }))} />

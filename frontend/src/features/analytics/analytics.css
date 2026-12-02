@@ -11,7 +11,7 @@
 .analytics-kpis .metric-card > strong { font-size: clamp(24px, 2.2vw, 30px); }
 .analytics-kpis .metric-card > small { font-size: 12px; line-height: 1.5; }
 .analytics-kpis .metric-label { font-size: 14px; }
-.analytics-chart-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+.analytics-chart-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
 .analytics-chart-card, .analytics-ranking-card { min-width: 0; }
 .analytics-chart-card .data-card-header, .analytics-ranking-card .data-card-header { min-height: 88px; padding: 21px 23px; }
 .analytics-chart-card .data-card-header h2, .analytics-ranking-card .data-card-header h2, .analytics-unsold-card .data-card-header h2 { font-size: 18px; }
@@ -20,8 +20,10 @@
 .analytics-legend i { width: 10px; height: 10px; border-radius: 3px; background: #13866c; }
 .analytics-legend-revenue i { background: #e3a15f; }
 .analytics-chart-wrap { position: relative; padding: 28px 22px 18px 88px; }
-.analytics-y-labels { position: absolute; top: 24px; bottom: 70px; left: 16px; display: flex; flex-direction: column; justify-content: space-between; color: #68766e; font-size: 12px; font-variant-numeric: tabular-nums; }
+.analytics-y-labels { position: absolute; top: 46px; height: 194px; left: 16px; display: flex; flex-direction: column; justify-content: space-between; color: #68766e; font-size: 12px; font-variant-numeric: tabular-nums; }
 .analytics-bar-chart { display: block; width: 100%; height: 240px; overflow: visible; }
+.analytics-chart-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.analytics-chart-content { width: 100%; }
 .analytics-grid-line { stroke: #edf1ee; stroke-dasharray: 3 4; stroke-width: 1; }
 .analytics-bar { transition: opacity .16s ease; }
 .analytics-bar:hover { opacity: .72; }
@@ -83,7 +85,7 @@ html[data-reduced-motion='true'] .analytics-chart-enter .analytics-bar { animati
 
 @media (max-width: 1080px) {
   .analytics-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .analytics-chart-grid { grid-template-columns: 1fr 1fr; }
+  .analytics-chart-grid { grid-template-columns: 1fr; }
   .analytics-chart-card .data-card-header { align-items: flex-start; gap: 8px; }
 }
 @media (max-width: 760px) {
