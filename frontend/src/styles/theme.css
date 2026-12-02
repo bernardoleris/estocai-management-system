@@ -614,6 +614,19 @@ html[data-text-scale='larger'] .app-frame {
   border-color: var(--line);
 }
 
+:root[data-theme='dark'] .movement-form-dialog .movement-cart > div {
+  border-color: var(--line);
+}
+
+:root[data-theme='dark'] .movement-form-dialog .movement-cart > div > span,
+:root[data-theme='dark'] .movement-form-dialog .movement-cart > div > strong {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .movement-form-dialog .movement-cart > div small {
+  color: var(--muted);
+}
+
 :root[data-theme='dark'] .movement-form-dialog .product-form-grid :is(input, select, textarea) {
   border-color: var(--line);
   background-color: var(--surface-raised);
