@@ -176,7 +176,7 @@ function MemberForm({ mode, onClose, onSaved }: { mode: Exclude<DialogMode, null
 }
 
 function RoleField({ role, onChange, className }: { role: CompanyRole; onChange: (role: CompanyRole) => void; className?: string }) {
-  return <label className={className}>Papel<select value={role} onChange={(event) => onChange(event.target.value as CompanyRole)}><option value="OPERATOR">Operador — rotina de vendas e estoque</option><option value="ADMIN">Administrador — gestão operacional</option><option value="COMPANY_OWNER">Proprietário — controle de acessos</option></select></label>
+  return <label className={className}>Papel<ThemedSelect label="Papel" value={role} onChange={(value) => onChange(value as CompanyRole)} options={[{ value: 'OPERATOR', label: 'Operador — rotina de vendas e estoque' }, { value: 'ADMIN', label: 'Administrador — gestão operacional' }, { value: 'COMPANY_OWNER', label: 'Proprietário — controle de acessos' }]} /></label>
 }
 
 function RoleDialog({ member, busy, onClose, onSave }: { member: CompanyMember; busy: boolean; onClose: () => void; onSave: (role: CompanyRole) => void }) {
