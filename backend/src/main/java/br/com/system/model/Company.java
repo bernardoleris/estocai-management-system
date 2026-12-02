@@ -50,6 +50,9 @@ public class Company implements Serializable {
     @Column(name = "phone", length = 20)
     private String phone;
 
+    @Column(name = "receipt_address", length = 255)
+    private String receiptAddress;
+
     @Column(name = "active", nullable = false)
     private Boolean active = true;
 

@@ -50,6 +50,41 @@
   white-space: nowrap;
 }
 
+.featureScope :global(.receipt-download-button) {
+  min-height: 36px;
+  padding: 0 12px;
+  border-color: var(--info);
+  background: var(--info);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.featureScope :global(.receipt-download-button:hover:not(:disabled)) {
+  border-color: color-mix(in srgb, var(--info) 84%, var(--ink));
+  background: color-mix(in srgb, var(--info) 84%, var(--ink));
+  color: var(--paper);
+}
+
+.featureScope :global(.receipt-download-button svg) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.featureScope :global(.sale-actions) {
+  display: flex;
+  min-width: 145px;
+  align-items: center;
+  gap: 8px;
+}
+
 .featureScope :global(.sale-client) {
   display: grid;
   gap: 3px;
@@ -168,7 +203,7 @@
 }
 
 .featureScope :global(.sales-table) {
-  min-width: 900px;
+  min-width: 1040px;
 }
 
 .featureScope :global(.sales-table th) {
@@ -259,7 +294,7 @@
     flex: 1;
   }
   .featureScope :global(.sales-table) {
-    min-width: 900px;
+    min-width: 1040px;
   }
   .featureScope :global(.table-pagination) {
     align-items: flex-start;

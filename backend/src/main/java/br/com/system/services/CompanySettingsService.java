@@ -2,6 +2,7 @@ package br.com.system.services;
 
 import br.com.system.data.dto.request.CompanySettingsRequestDTO;
 import br.com.system.data.dto.response.CompanySettingsResponseDTO;
+import br.com.system.data.dto.response.CompanyReceiptDataDTO;
 import br.com.system.exception.BusinessException;
 import br.com.system.exception.DuplicateResourceException;
 import br.com.system.exception.ResourceNotFoundException;
@@ -29,6 +30,14 @@ public class CompanySettingsService {
         return toResponse(findCompany());
     }
 
+    @Transactional(readOnly = true)
+    public CompanyReceiptDataDTO findReceiptData() {
+        Company company = findCompany();
+        return new CompanyReceiptDataDTO(company.getLegalName(), company.getTradeName(),
+                company.getDocumentNumber(), company.getEmail(), company.getPhone(),
+                company.getReceiptAddress(), company.getTimezone());
+    }
+
     @Transactional
     public CompanySettingsResponseDTO update(CompanySettingsRequestDTO dto) {
         Company company = findCompany();
@@ -50,6 +59,7 @@ public class CompanySettingsService {
         company.setDocumentNumber(documentNumber);
         company.setEmail(normalizeOptional(dto.getEmail()));
         company.setPhone(normalizeOptional(dto.getPhone()));
+        company.setReceiptAddress(normalizeOptional(dto.getReceiptAddress()));
         company.setTimezone(timezone);
 
         return toResponse(companyRepository.save(company));
@@ -76,7 +86,7 @@ public class CompanySettingsService {
     private CompanySettingsResponseDTO toResponse(Company company) {
         return new CompanySettingsResponseDTO(
                 company.getId(), company.getLegalName(), company.getTradeName(), company.getDocumentNumber(),
-                company.getSlug(), company.getEmail(), company.getPhone(), company.getActive(),
+                company.getSlug(), company.getEmail(), company.getPhone(), company.getReceiptAddress(), company.getActive(),
                 company.getTimezone(), company.getCurrency(), company.getCreatedAt());
     }
 }

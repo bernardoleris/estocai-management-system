@@ -15,6 +15,7 @@ public class CompanySettingsResponseDTO {
     private String slug;
     private String email;
     private String phone;
+    private String receiptAddress;
     private Boolean active;
     private String timezone;
     private String currency;

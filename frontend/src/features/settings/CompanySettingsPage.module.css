@@ -10,6 +10,7 @@
 .cardHeading h2 { margin: 0 0 7px; color: #202b25; font-family: Manrope, sans-serif; font-size: 18px; font-weight: 750; }
 .cardHeading p { margin: 0; color: #68766e; font-size: 13px; line-height: 1.5; }
 .fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 23px 27px; }
+.fullField { grid-column: 1 / -1; }
 .field { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 9px; color: #526158; font-size: 13px; font-weight: 650; }
 .field input, .field select { width: 100%; min-width: 0; height: 44px; padding: 0 13px; border: 1px solid #dce5e0; border-radius: 9px; background: #fff; color: #26332c; font: inherit; font-size: 14px; font-weight: 450; }
 .field input:focus-visible, .field select:focus-visible { outline: 3px solid #16826735; outline-offset: 2px; border-color: #13866c; }

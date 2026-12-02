@@ -25,6 +25,7 @@ export interface CompanySettings {
   slug: string
   email: string | null
   phone: string | null
+  receiptAddress: string | null
   active: boolean
   timezone: string
   currency: string
@@ -37,6 +38,17 @@ export interface CompanySettingsRequest {
   documentNumber: string | null
   email: string | null
   phone: string | null
+  receiptAddress: string | null
+  timezone: string
+}
+
+export interface CompanyReceiptData {
+  legalName: string
+  tradeName: string
+  documentNumber: string | null
+  email: string | null
+  phone: string | null
+  receiptAddress: string | null
   timezone: string
 }
 

@@ -72,6 +72,7 @@ public class SecurityConfig {
                         // rotas apenas do OWNER
                         .requestMatchers("/company/members/**").hasAuthority("ROLE_OWNER")
                         .requestMatchers("/company/settings/**").hasAuthority("ROLE_OWNER")
+                        .requestMatchers("/company/receipt-data").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")
 
                         // rotas do OWNER e ADMIN
                         .requestMatchers("/analytics/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")

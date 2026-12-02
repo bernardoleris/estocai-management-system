@@ -17,6 +17,7 @@ interface SettingsForm {
   documentNumber: string
   email: string
   phone: string
+  receiptAddress: string
   timezone: string
 }
 
@@ -27,6 +28,7 @@ function toForm(company: CompanySettings): SettingsForm {
     documentNumber: formatDocument(company.documentNumber ?? ''),
     email: company.email ?? '',
     phone: company.phone ?? '',
+    receiptAddress: company.receiptAddress ?? '',
     timezone: company.timezone,
   }
 }
@@ -97,6 +99,7 @@ export function CompanySettingsPage() {
         documentNumber: documentDigits || null,
         email: form.email.trim() || null,
         phone: form.phone.trim() || null,
+        receiptAddress: form.receiptAddress.trim() || null,
         timezone: form.timezone,
       }
       const updated = await request<CompanySettings>('/company/settings', { method: 'PUT', body: jsonBody(payload) })
@@ -133,6 +136,7 @@ export function CompanySettingsPage() {
             <label className={styles.field}>CPF ou CNPJ<input inputMode="numeric" autoComplete="off" aria-invalid={Boolean(documentError)} aria-describedby={documentError ? 'company-document-error' : undefined} value={form.documentNumber} onChange={(event) => { setDocumentError(''); change('documentNumber', formatDocument(event.target.value)) }} /><small id="company-document-error" className={styles.fieldError} aria-live="polite">{documentError}</small></label>
             <label className={styles.field}>E-mail de contato<input type="email" maxLength={100} autoComplete="email" value={form.email} onChange={(event) => change('email', event.target.value)} /></label>
             <label className={styles.field}>Telefone<input type="tel" maxLength={20} autoComplete="tel" value={form.phone} onChange={(event) => change('phone', event.target.value)} /></label>
+            <label className={`${styles.field} ${styles.fullField}`}>Endereço comercial<input maxLength={255} autoComplete="street-address" placeholder="Rua, número, bairro, cidade e UF" value={form.receiptAddress} onChange={(event) => change('receiptAddress', event.target.value)} /><span className={styles.fieldHint}>Será exibido nos comprovantes de venda em PDF.</span></label>
           </div>
           <div className={styles.formDivider} />
           <div className={styles.formFooter}><div><h3>Contato da empresa</h3><p>Use um e-mail acompanhado pela equipe responsável pela conta.</p></div><button className="button-primary" type="submit" disabled={saving || !changed}>{saving ? 'Salvando…' : 'Salvar alterações'}</button></div>
