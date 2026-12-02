@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type PropsWithChildren } from 'react'
-import { ApiError, apiRequest, jsonBody } from '../api/http'
+import { ApiError, apiRequest, apiStream, jsonBody } from '../api/http'
 import type { AuthSession, AvailableCompany, CompanyRole, LoginResponse, SwitchCompanyResponse } from '../api/contracts'
 import { AuthContext } from './AuthContext'
 
@@ -60,6 +60,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
         throw refreshError instanceof ApiError ? refreshError : new ApiError('Sua sessão expirou. Entre novamente.', 401)
       }
     }
+  }, [clearSession, persistSession])
+
+  const openStream = useCallback(async (path: string, options: RequestInit = {}): Promise<Response> => {
+    const current = sessionRef.current
+    if (!current) throw new ApiError('Sua sessÃ£o terminou. Entre novamente.', 401)
+
+    const response = await apiStream(path, { ...options, token: current.accessToken })
+    if (response.status !== 401) return response
+    await response.body?.cancel().catch(() => undefined)
+
+    let refreshed: LoginResponse
+    try {
+      refreshed = await apiRequest<LoginResponse>('/auth/refresh-token', {
+        method: 'POST', body: jsonBody({ refreshToken: current.refreshToken, companyId: current.companyId }),
+      })
+    } catch (refreshError) {
+      clearSession()
+      throw refreshError instanceof ApiError ? refreshError : new ApiError('Sua sessÃ£o expirou. Entre novamente.', 401)
+    }
+
+    const next: AuthSession = {
+      ...current,
+      accessToken: refreshed.accessToken,
+      refreshToken: refreshed.refreshToken || current.refreshToken,
+      expiration: refreshed.expiration,
+      companyName: refreshed.companyName || current.companyName,
+    }
+    persistSession(next)
+    return apiStream(path, { ...options, token: next.accessToken })
   }, [clearSession, persistSession])
 
   const loadCompanies = useCallback(() => request<AvailableCompany[]>('/auth/companies'), [request])
@@ -126,5 +155,5 @@ export function AuthProvider({ children }: PropsWithChildren) {
     clearSession()
   }, [clearSession, request])
 
-  return <AuthContext.Provider value={{ session, login, logout, request, loadCompanies, switchCompany, updateCurrentCompanyName, updateCurrentRole, changePassword }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ session, login, logout, request, openStream, loadCompanies, switchCompany, updateCurrentCompanyName, updateCurrentRole, changePassword }}>{children}</AuthContext.Provider>
 }

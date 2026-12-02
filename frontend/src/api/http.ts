@@ -79,4 +79,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return normalizePagePayload(payload) as T
 }
 
+export async function apiStream(path: string, options: RequestOptions = {}): Promise<Response> {
+  const { token, headers: inputHeaders, ...init } = options
+  const headers = new Headers(inputHeaders)
+  if (!headers.has('Accept')) headers.set('Accept', 'text/event-stream')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
+  } catch {
+    throw new ApiError('NÃ£o foi possÃ­vel conectar ao servidor. Tente novamente.', 0)
+  }
+}
+
 export function jsonBody(value: unknown): string { return JSON.stringify(value) }

@@ -6,6 +6,7 @@ export interface AuthContextValue {
   login: (login: string, password: string) => Promise<void>
   logout: () => Promise<void>
   request: <T>(path: string, options?: RequestInit) => Promise<T>
+  openStream: (path: string, options?: RequestInit) => Promise<Response>
   loadCompanies: () => Promise<AvailableCompany[]>
   switchCompany: (companyId: number) => Promise<void>
   updateCurrentCompanyName: (name: string) => void

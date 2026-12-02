@@ -1,7 +1,7 @@
 import { startTransition, ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/http'
-import type { AvailableCompany, Sale, StockAlert } from '../api/contracts'
+import type { AvailableCompany, Sale, StockNotification } from '../api/contracts'
 import { useAuth } from '../auth/useAuth'
 import { applyPreferences, clearAppliedPreferences, readPreferences } from '../features/account/preferences'
 import { NewSaleDialog } from '../features/sales/components/NewSaleDialog'
@@ -12,6 +12,56 @@ import './notifications.css'
 const notificationDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
 type NavIconName = 'overview' | 'analytics' | 'products' | 'catalog' | 'sales' | 'movements' | 'alerts' | 'clients' | 'suppliers'
+
+async function consumeNotificationStream(response: Response, signal: AbortSignal, onNotification: () => void) {
+  if (!response.body) throw new Error('Notification stream response has no body.')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  const dispatchBlock = (block: string) => {
+    let eventName = 'message'
+    for (const line of block.split('\n')) {
+      if (!line || line.startsWith(':')) continue
+      const separator = line.indexOf(':')
+      const field = separator < 0 ? line : line.slice(0, separator)
+      const value = separator < 0 ? '' : line.slice(separator + 1).replace(/^ /, '')
+      if (field === 'event') eventName = value
+    }
+    if (eventName === 'notification') onNotification()
+  }
+
+  try {
+    while (!signal.aborted) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n')
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary >= 0) {
+        dispatchBlock(buffer.slice(0, boundary))
+        buffer = buffer.slice(boundary + 2)
+        boundary = buffer.indexOf('\n\n')
+      }
+    }
+    buffer += decoder.decode()
+    if (buffer.trim()) dispatchBlock(buffer.replace(/\r\n/g, '\n'))
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+function waitToReconnect(delay: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      window.clearTimeout(timeoutId)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    const timeoutId = window.setTimeout(finish, delay)
+    signal.addEventListener('abort', finish, { once: true })
+    if (signal.aborted) finish()
+  })
+}
 
 function NavIcon({ name }: { name: NavIconName }) {
   return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -28,7 +78,7 @@ function NavIcon({ name }: { name: NavIconName }) {
 }
 
 export function AppShell({ children }: PropsWithChildren) {
-  const { session, logout, loadCompanies, switchCompany, request } = useAuth()
+  const { session, logout, loadCompanies, switchCompany, request, openStream } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [saleOpen, setSaleOpen] = useState(false)
@@ -41,7 +91,7 @@ export function AppShell({ children }: PropsWithChildren) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notificationsClosing, setNotificationsClosing] = useState(false)
   const [unreadAlerts, setUnreadAlerts] = useState(0)
-  const [unreadAlertItems, setUnreadAlertItems] = useState<StockAlert[]>([])
+  const [unreadAlertItems, setUnreadAlertItems] = useState<StockNotification[]>([])
   const [recentAlertIds, setRecentAlertIds] = useState<number[]>([])
   const [notificationsLoading, setNotificationsLoading] = useState(true)
   const [notificationError, setNotificationError] = useState('')
@@ -125,7 +175,7 @@ export function AppShell({ children }: PropsWithChildren) {
     let knownAlertIds: Set<number> | null = null
     const refreshAlerts = async () => {
       try {
-        const items = await request<StockAlert[]>('/alerts/unread')
+        const items = await request<StockNotification[]>('/notifications/unread')
         if (!active) return
         const newAlerts = knownAlertIds === null ? [] : items.filter((item) => !knownAlertIds?.has(item.id))
         const shouldOpen = knownAlertIds === null ? items.length > 0 : newAlerts.length > 0
@@ -145,19 +195,44 @@ export function AppShell({ children }: PropsWithChildren) {
       } catch {
         if (active) {
           setNotificationError('Não foi possível carregar os alertas.')
-          setUnreadAlertItems([])
-          setUnreadAlerts(0)
         }
       } finally {
         if (active) setNotificationsLoading(false)
       }
     }
     void refreshAlerts()
-    const intervalId = window.setInterval(() => { void refreshAlerts() }, 30_000)
+    const controller = new AbortController()
+    let reconnectAttempt = 0
+    const reconnect = async () => {
+      while (active && !controller.signal.aborted) {
+        const connectedAt = Date.now()
+        try {
+          const response = await openStream('/notifications/stream', { signal: controller.signal })
+          if (!response.ok) {
+            await response.body?.cancel()
+            throw new ApiError('Notification stream connection failed.', response.status)
+          }
+          await refreshAlerts()
+          await consumeNotificationStream(response, controller.signal, () => { void refreshAlerts() })
+        } catch {
+          if (!active || controller.signal.aborted) return
+          if (Date.now() - connectedAt > 30_000) reconnectAttempt = 0
+          const delay = Math.min(1_000 * (2 ** reconnectAttempt), 15_000)
+          reconnectAttempt = Math.min(reconnectAttempt + 1, 4)
+          await waitToReconnect(delay, controller.signal)
+        }
+      }
+    }
+    void reconnect()
+
     const onAlertsChanged = () => { void refreshAlerts() }
     window.addEventListener('estocai:alerts-changed', onAlertsChanged)
-    return () => { active = false; window.clearInterval(intervalId); window.removeEventListener('estocai:alerts-changed', onAlertsChanged) }
-  }, [openNotifications, request, session?.companyId])
+    return () => {
+      active = false
+      controller.abort()
+      window.removeEventListener('estocai:alerts-changed', onAlertsChanged)
+    }
+  }, [openNotifications, openStream, request, session?.accessToken, session?.companyId])
 
   useEffect(() => {
     if (!notificationsOpen) return
@@ -236,11 +311,11 @@ export function AppShell({ children }: PropsWithChildren) {
   const roleLabel = session?.role === 'COMPANY_OWNER' ? 'Proprietário' : session?.role === 'ADMIN' ? 'Administrador' : 'Operador'
   const companyOptions = companies.map((company) => ({ value: String(company.companyId), label: company.companyId === session?.companyId ? session.companyName : company.companyName }))
 
-  async function markAlertRead(alert: StockAlert) {
+  async function markAlertRead(alert: StockNotification) {
     setBusyAlertId(alert.id)
     setNotificationError('')
     try {
-      await request<StockAlert>(`/alerts/${alert.id}/read`, { method: 'PATCH' })
+      await request<StockNotification>(`/notifications/${alert.id}/read`, { method: 'PATCH' })
       setUnreadAlertItems((items) => items.filter((item) => item.id !== alert.id))
       setUnreadAlerts((count) => Math.max(0, count - 1))
       window.dispatchEvent(new Event('estocai:alerts-changed'))
@@ -302,7 +377,7 @@ export function AppShell({ children }: PropsWithChildren) {
                   {unreadAlertItems.slice(0, 5).map((alert) => <li className={recentAlertIds.includes(alert.id) ? 'notification-item-new' : undefined} key={alert.id}>
                     <div className="notification-item-heading"><strong>{alert.productName}</strong><span className={alert.type === 'OUT_OF_STOCK' ? 'notification-kind notification-kind-empty' : 'notification-kind'}>{alert.type === 'OUT_OF_STOCK' ? 'Sem estoque' : 'Estoque baixo'}</span></div>
                     <p>{alert.message}</p>
-                    <small>{alert.minimumQuantity} un. · {notificationDate.format(new Date(alert.createdAt))}</small>
+                    <small>{alert.quantityAtTrigger} un. no estoque (limite: {alert.minimumQuantity} un.) · {notificationDate.format(new Date(alert.createdAt))}</small>
                     <button className="notification-mark-read" disabled={busyAlertId === alert.id} onClick={() => void markAlertRead(alert)}>{busyAlertId === alert.id ? 'Salvando…' : 'Marcar como lido'}</button>
                   </li>)}
                 </ul>
