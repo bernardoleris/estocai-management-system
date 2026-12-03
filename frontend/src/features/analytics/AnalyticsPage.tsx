@@ -79,11 +79,13 @@ function RankedBars({ title, description, items, kind, loading }: { title: strin
 }
 
 export function AnalyticsPage() {
-  const { request } = useAuth()
+  const { request, session } = useAuth()
   const [period, setPeriod] = useState<AnalyticsPeriod>('LAST_12_MONTHS')
   const [data, setData] = useState<AnalyticsData>(emptyData)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [generatingReport, setGeneratingReport] = useState(false)
+  const [reportError, setReportError] = useState('')
   const requestId = useRef(0)
 
   const load = useCallback(async () => {
@@ -120,10 +122,25 @@ export function AnalyticsPage() {
   const revenue = data.revenue.data.reduce((sum, value) => sum + Number(value || 0), 0)
   const averageTicket = completedSales > 0 ? revenue / completedSales : 0
   const monthly = period === 'LAST_6_MONTHS' || period === 'LAST_12_MONTHS' || period === 'CURRENT_YEAR'
+  const selectedPeriodLabel = periods.find((option) => option.value === period)?.label ?? period
+
+  async function downloadReport() {
+    setGeneratingReport(true)
+    setReportError('')
+    try {
+      const { downloadAnalyticsReportPdf } = await import('./analyticsReportPdf')
+      downloadAnalyticsReportPdf({ data, companyName: session?.companyName ?? 'Empresa', periodLabel: selectedPeriodLabel })
+    } catch {
+      setReportError('Não foi possível gerar o relatório em PDF. Tente novamente.')
+    } finally {
+      setGeneratingReport(false)
+    }
+  }
 
   return <section className="page-section analytics-page">
-    <header className="page-heading analytics-heading"><div><span className="eyebrow">DESEMPENHO DO NEGÓCIO</span><h1>Análises</h1><p>Acompanhe vendas, faturamento e produtos da sua empresa.</p></div><div className="analytics-controls"><span className="analytics-period-label">Período</span><ThemedSelect label="Período" value={period} options={periods} onChange={(value) => setPeriod(value as AnalyticsPeriod)} /><button className="button-secondary refresh-button" type="button" onClick={() => void load()} disabled={loading}><span aria-hidden="true">↻</span> Atualizar</button></div></header>
+    <header className="page-heading analytics-heading"><div><span className="eyebrow">DESEMPENHO DO NEGÓCIO</span><h1>Análises</h1><p>Acompanhe vendas, faturamento e produtos da sua empresa.</p></div><div className="analytics-controls"><span className="analytics-period-label">Período</span><ThemedSelect label="Período" value={period} options={periods} onChange={(value) => setPeriod(value as AnalyticsPeriod)} /><button className="button-secondary refresh-button" type="button" onClick={() => void load()} disabled={loading}><span aria-hidden="true">↻</span> Atualizar</button><button className="button-primary analytics-report-button" type="button" onClick={() => void downloadReport()} disabled={loading || generatingReport || Boolean(error)}><span aria-hidden="true">↓</span>{generatingReport ? 'Gerando PDF…' : 'Gerar relatório'}</button></div></header>
     {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => void load()}>Tentar novamente</button></div>}
+    {reportError && <div className="form-alert page-alert" role="alert">{reportError}<button type="button" onClick={() => setReportError('')}>Fechar</button></div>}
     <div className="analytics-kpis" aria-busy={loading}>
       <article className="metric-card"><span className="metric-icon metric-icon-green" aria-hidden="true">↗</span><span className="metric-label">Vendas concluídas</span><strong>{loading ? '—' : integer.format(completedSales)}</strong><small>No período selecionado</small></article>
       <article className="metric-card"><span className="metric-icon metric-icon-orange" aria-hidden="true">R$</span><span className="metric-label">Faturamento</span><strong>{loading ? '—' : money.format(revenue)}</strong><small>Vendas concluídas no período</small></article>

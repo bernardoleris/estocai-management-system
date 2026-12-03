@@ -5,6 +5,7 @@
 .analytics-controls .themed-select-wrap { min-width: 176px; }
 .analytics-controls .themed-select-trigger { min-height: 42px; font-size: 14px; }
 .analytics-controls > button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.analytics-controls .analytics-report-button { min-height: 42px; white-space: nowrap; }
 .analytics-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 17px; }
 .analytics-kpis .metric-card { min-height: 190px; padding: 22px 23px; }
 .analytics-kpis .metric-icon { margin-bottom: 15px; }
