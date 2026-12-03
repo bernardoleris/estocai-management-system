@@ -4,6 +4,13 @@
 # Maven
 target/
 
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
 # IntelliJ IDEA
 .idea/
 *.iml
@@ -42,3 +49,7 @@ docs/local/
 
 # Metadata
 .metadata/
+
+# Caches locais de ferramentas
+Microsoft/
+org/

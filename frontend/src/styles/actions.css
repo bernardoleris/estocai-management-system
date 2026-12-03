@@ -1,0 +1,99 @@
+.text-action {
+  min-height: 36px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: #147558;
+  font-size: 12px;
+  font-weight: 700;
+  transition: color 140ms ease, text-decoration-color 140ms ease, transform 100ms ease;
+}
+
+.text-action:hover:not(:disabled) {
+  color: #0d5b43;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-action:disabled {
+  color: #7d8981;
+}
+
+.operations-notice,
+.form-success {
+  animation: feedback-enter 170ms ease-out both;
+}
+
+.table-state,
+.operations-state,
+.products-state,
+.recent-list,
+.alert-list,
+.operations-table-wrap,
+.sales-table-wrap,
+.products-table-wrap,
+.table-scroll {
+  animation: content-enter 150ms ease-out both;
+}
+
+@keyframes feedback-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes content-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.button-primary,
+.button-secondary,
+.icon-button,
+.notification-button,
+.profile-trigger,
+.nav-link {
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
+}
+
+.button-primary:active:not(:disabled),
+.button-secondary:active:not(:disabled),
+.text-action:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.notification-button:active:not(:disabled),
+.profile-trigger:active:not(:disabled),
+.nav-link:active {
+  transform: scale(.98);
+}
+
+.operations-table tbody tr,
+.sales-table tbody tr,
+.products-table tbody tr,
+.data-table tbody tr,
+.recent-row,
+.alert-row {
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.text-action-muted {
+  color: #7b6750;
+}
+
+.text-action.text-action-danger {
+  color: #b42318;
+}
+
+.text-action.text-action-danger:hover:not(:disabled) {
+  color: #8f2118;
+}
+
+.button-primary.button-danger {
+  border: 1px solid #e8b8b3;
+  background: #fff5f4;
+  color: #a32b21;
+}
+
+.button-primary.button-danger:hover:not(:disabled) {
+  border-color: #d9958e;
+  background: #fde9e7;
+  color: #8f2118;
+}
