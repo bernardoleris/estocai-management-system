@@ -43,7 +43,7 @@ export function ChangePasswordPage() {
           <input id="account-confirm-password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
           {error && <div className="form-alert" role="alert">{error}</div>}
           <div className={styles.passwordInfo}><strong>Você precisará entrar novamente</strong><p>Depois da troca, sua sessão atual será encerrada para proteger sua conta.</p></div>
-          <button className={`button-primary password-settings-submit ${styles.passwordSubmit}`} type="submit" disabled={submitting}>{submitting ? 'Salvando…' : 'Alterar senha'}</button>
+          <button className={`button-primary password-settings-submit ${styles.passwordSubmit}`} type="submit" aria-busy={submitting || undefined} disabled={submitting}>{submitting ? 'Salvando…' : 'Alterar senha'}</button>
         </form>
       </section>
     </div>

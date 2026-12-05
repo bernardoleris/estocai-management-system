@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../api/http'
 import { useAuth } from '../../../auth/useAuth'
+import './LoginPage.css'
+
+const currentYear = new Date().getFullYear()
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -32,26 +35,39 @@ export function LoginPage() {
   }
 
   return (
-    <main className="login-layout">
-      <section className="login-story">
-        <div className="login-story-content">
-          <div className="login-brand"><span className="brand-mark">e</span><span>estocaí</span></div>
-          <div className="story-copy"><span className="eyebrow">MENOS COMPLEXIDADE. MAIS CONTROLE.</span><h1>Seu estoque em dia. Seu negócio em movimento.</h1><p>Vendas, produtos e alertas em um só lugar — para você decidir com segurança e seguir em frente.</p></div>
-          <div className="story-preview" aria-label="Prévia do fluxo de venda e estoque"><div className="preview-window"><div className="preview-window-top"><span /><span /><span /><small>Resumo da operação</small></div><div className="preview-total"><span>Vendas de hoje</span><strong>R$ 2.480,00</strong><small><i /> atualizado agora</small></div><div className="preview-bars"><span style={{ height: '38%' }} /><span style={{ height: '57%' }} /><span style={{ height: '44%' }} /><span style={{ height: '75%' }} /><span style={{ height: '60%' }} /><span style={{ height: '91%' }} /><span style={{ height: '70%' }} /></div></div><div className="preview-sale"><span className="preview-sale-icon">✓</span><div><strong>Venda registrada</strong><small>Estoque atualizado automaticamente</small></div><span className="preview-sale-value">+ R$ 189,90</span></div></div>
-          <div className="login-story-foot"><span>CONTROLE QUE ACOMPANHA O SEU RITMO</span><span>© 2026 Estocaí</span></div>
+    <main className="auth-entry">
+      <section className="auth-entry__story" aria-labelledby="auth-story-title">
+        <div className="auth-entry__story-inner">
+          <div className="auth-entry__brand"><span className="brand-mark" aria-hidden="true">e</span><span>estocaí</span></div>
+          <div className="auth-entry__copy">
+            <h1 id="auth-story-title">Seu estoque em dia. Seu negócio em movimento.</h1>
+            <p>Vendas, produtos e alertas em um só lugar — para você decidir com segurança e seguir em frente.</p>
+          </div>
+          <div className="auth-entry__preview" role="img" aria-label="Vendas atualizam o estoque, e os alertas ajudam a acompanhar o que precisa de reposição.">
+            <div className="auth-entry__preview-heading">
+              <div><span>ROTINA DE OPERAÇÃO</span><strong>Do registro ao acompanhamento</strong></div>
+              <span className="auth-entry__register-mark" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            </div>
+            <ol className="auth-entry__flow">
+              <li><span className="auth-entry__flow-node" aria-hidden="true" /><span><strong>Registrar vendas</strong><small>Itens, clientes e pagamentos</small></span></li>
+              <li><span className="auth-entry__flow-node" aria-hidden="true" /><span><strong>Atualizar o estoque</strong><small>Vendas concluídas e movimentações</small></span></li>
+              <li><span className="auth-entry__flow-node" aria-hidden="true" /><span><strong>Acompanhar alertas</strong><small>Visibilidade para reposições</small></span></li>
+            </ol>
+          </div>
+          <footer className="auth-entry__story-footer"><span>Controle que acompanha o seu ritmo</span><span>© {currentYear} Estocaí</span></footer>
         </div>
       </section>
-      <section className="login-panel">
-        <div className="login-form-wrap">
-          <div className="login-heading"><span className="eyebrow">BEM-VINDO DE VOLTA</span><h2>Acesse sua conta</h2><p>Entre para acompanhar sua operação.</p></div>
+      <section className="auth-entry__panel" aria-labelledby="auth-form-title">
+        <div className="auth-entry__form-wrap">
+          <div className="auth-entry__heading"><h2 id="auth-form-title">Acesse sua conta</h2><p>Entre para acompanhar sua operação.</p></div>
           {passwordChanged && <div className="password-success" role="status">Senha alterada. Entre novamente com a nova senha.</div>}
-          <form className="login-form" onSubmit={(event) => void handleSubmit(event)}>
-            <label htmlFor="login">Usuário ou e-mail</label><input id="login" name="login" autoComplete="username" value={loginName} onChange={(event) => setLoginName(event.target.value)} required placeholder="Seu usuário ou e-mail" />
+          <form className="auth-entry__form" onSubmit={(event) => void handleSubmit(event)}>
+            <label htmlFor="login">Usuário ou e-mail</label><input id="login" name="login" autoComplete="username" value={loginName} onChange={(event) => setLoginName(event.target.value)} required />
             <label htmlFor="password">Senha</label>
-            <div className="login-password-field">
-              <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required placeholder="Sua senha" />
+            <div className="auth-entry__password">
+              <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
               <button
-                className="login-password-toggle"
+                className="auth-entry__password-toggle"
                 type="button"
                 aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                 aria-pressed={showPassword}
@@ -70,12 +86,12 @@ export function LoginPage() {
               </button>
             </div>
             {error && <div className="form-alert" role="alert">{error}</div>}
-            <button className="login-submit" type="submit" disabled={submitting}>{submitting ? <><span className="spinner" /> Entrando…</> : <>Entrar <span aria-hidden="true">→</span></>}</button>
-            <div className="login-auth-links"><Link to="/forgot-password">Esqueci minha senha</Link><Link to="/register">Criar conta</Link></div>
+            <button className="auth-entry__submit" type="submit" disabled={submitting}>{submitting ? <><span className="spinner" /> Entrando…</> : <>Entrar <span className="auth-entry__submit-arrow" aria-hidden="true">→</span></>}</button>
+            <div className="auth-entry__links"><Link to="/forgot-password">Esqueci minha senha</Link><Link to="/register">Criar conta</Link></div>
           </form>
-          <div className="login-help"><span className="help-icon">i</span><p>Problemas para acessar? Fale com o administrador da sua empresa.</p></div>
+          <div className="auth-entry__help"><span aria-hidden="true">i</span><p>Problemas para acessar? Fale com o administrador da sua empresa.</p></div>
         </div>
-        <footer className="login-panel-foot"><span>Seguro para o seu negócio</span><span>Feito para o dia a dia de quem empreende</span></footer>
+        <footer className="auth-entry__panel-footer"><span className="auth-entry__trust"><svg className="auth-entry__trust-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.25 16 4.5v4.85c0 3.7-2.45 6.45-6 8.4-3.55-1.95-6-4.7-6-8.4V4.5l6-2.25Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="m7.4 9.9 1.7 1.7 3.6-3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>Seguro para o seu negócio</span><span>Feito para o dia a dia de quem empreende</span></footer>
       </section>
     </main>
   )

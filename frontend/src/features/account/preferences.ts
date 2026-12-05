@@ -22,6 +22,10 @@ function storageKey(login: string) {
   return `${STORAGE_PREFIX}${encodeURIComponent(login.trim().toLowerCase())}`
 }
 
+function applyBrowserThemeColor(isDark: boolean) {
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#101a14' : '#f3f5f1')
+}
+
 export function readPreferences(login: string): AccountPreferences {
   try {
     const value = JSON.parse(localStorage.getItem(storageKey(login)) ?? 'null') as Partial<AccountPreferences> | null
@@ -57,10 +61,13 @@ export function applyPreferences(preferences: AccountPreferences) {
 
   const applyResolvedTheme = () => {
     if (preferences.theme === 'system') {
-      root.dataset.theme = systemThemeQuery?.matches ? 'dark' : 'light'
+      const isDark = Boolean(systemThemeQuery?.matches)
+      root.dataset.theme = isDark ? 'dark' : 'light'
+      applyBrowserThemeColor(isDark)
       return
     }
     root.dataset.theme = preferences.theme
+    applyBrowserThemeColor(preferences.theme === 'dark')
   }
 
   if (preferences.theme === 'system') {
@@ -79,6 +86,7 @@ export function clearAppliedPreferences() {
   delete root.dataset.contrast
   delete root.dataset.reducedMotion
   delete root.dataset.theme
+  applyBrowserThemeColor(false)
 }
 
 function removeSystemThemeListener() {

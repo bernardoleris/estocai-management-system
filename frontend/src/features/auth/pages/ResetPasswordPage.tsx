@@ -49,7 +49,7 @@ export function ResetPasswordPage() {
             <label htmlFor="confirm-password">Confirme a nova senha</label>
             <input id="confirm-password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required disabled={!token} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
             {error && token && <div className="form-alert" role="alert">{error}</div>}
-            <button className="login-submit" type="submit" disabled={!token || submitting}>{submitting ? 'Salvando…' : 'Redefinir senha'}</button>
+            <button className="login-submit" type="submit" aria-busy={submitting || undefined} disabled={!token || submitting}>{submitting ? 'Salvando…' : 'Redefinir senha'}</button>
           </form>
           <Link className="password-back-link" to="/forgot-password">Solicitar outro link</Link>
         </>}

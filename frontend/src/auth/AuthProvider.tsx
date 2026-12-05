@@ -24,6 +24,7 @@ function roleFromCompanies(companies: AvailableCompany[], companyId: number): Co
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<AuthSession | null>(readSession)
   const sessionRef = useRef(session)
+  const refreshInFlight = useRef<{ companyId: number; promise: Promise<AuthSession> } | null>(null)
 
   const persistSession = useCallback((next: AuthSession | null) => {
     sessionRef.current = next
@@ -35,6 +36,48 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
   const clearSession = useCallback(() => persistSession(null), [persistSession])
 
+  const refreshSession = useCallback((expiredSession: AuthSession): Promise<AuthSession> => {
+    const latest = sessionRef.current
+    if (!latest || latest.companyId !== expiredSession.companyId) {
+      return Promise.reject(new ApiError('Sua sessão mudou. Entre novamente para continuar.', 401))
+    }
+    if (latest.accessToken !== expiredSession.accessToken) return Promise.resolve(latest)
+
+    const inFlight = refreshInFlight.current
+    if (inFlight?.companyId === expiredSession.companyId) return inFlight.promise
+
+    let promise: Promise<AuthSession>
+    promise = apiRequest<LoginResponse>('/auth/refresh-token', {
+      method: 'POST', body: jsonBody({ refreshToken: expiredSession.refreshToken, companyId: expiredSession.companyId }),
+    }).then((refreshed) => {
+      const current = sessionRef.current
+      if (!current || current.companyId !== expiredSession.companyId) {
+        throw new ApiError('Sua sessão mudou. Entre novamente para continuar.', 401)
+      }
+      if (current.accessToken !== expiredSession.accessToken) return current
+
+      const next: AuthSession = {
+        ...current,
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken || current.refreshToken,
+        expiration: refreshed.expiration,
+        companyName: refreshed.companyName || current.companyName,
+      }
+      persistSession(next)
+      return next
+    }).catch((reason: unknown) => {
+      const current = sessionRef.current
+      if (current?.companyId === expiredSession.companyId && current.accessToken !== expiredSession.accessToken) return current
+      if (current?.companyId === expiredSession.companyId && current.accessToken === expiredSession.accessToken) clearSession()
+      throw reason instanceof ApiError ? reason : new ApiError('Sua sessão expirou. Entre novamente.', 401)
+    }).finally(() => {
+      if (refreshInFlight.current?.promise === promise) refreshInFlight.current = null
+    })
+
+    refreshInFlight.current = { companyId: expiredSession.companyId, promise }
+    return promise
+  }, [clearSession, persistSession])
+
   const request = useCallback(async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
     const current = sessionRef.current
     if (!current) throw new ApiError('Sua sessão terminou. Entre novamente.', 401)
@@ -42,54 +85,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
       return await apiRequest<T>(path, { ...options, token: current.accessToken })
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error
-      try {
-        const refreshed = await apiRequest<LoginResponse>('/auth/refresh-token', {
-          method: 'POST', body: jsonBody({ refreshToken: current.refreshToken, companyId: current.companyId }),
-        })
-        const next: AuthSession = {
-          ...current,
-          accessToken: refreshed.accessToken,
-          refreshToken: refreshed.refreshToken || current.refreshToken,
-          expiration: refreshed.expiration,
-          companyName: refreshed.companyName || current.companyName,
-        }
-        persistSession(next)
-        return await apiRequest<T>(path, { ...options, token: next.accessToken })
-      } catch (refreshError) {
-        clearSession()
-        throw refreshError instanceof ApiError ? refreshError : new ApiError('Sua sessão expirou. Entre novamente.', 401)
-      }
+      const next = await refreshSession(current)
+      return apiRequest<T>(path, { ...options, token: next.accessToken })
     }
-  }, [clearSession, persistSession])
+  }, [refreshSession])
 
   const openStream = useCallback(async (path: string, options: RequestInit = {}): Promise<Response> => {
     const current = sessionRef.current
-    if (!current) throw new ApiError('Sua sessÃ£o terminou. Entre novamente.', 401)
+    if (!current) throw new ApiError('Sua sessão terminou. Entre novamente.', 401)
 
     const response = await apiStream(path, { ...options, token: current.accessToken })
     if (response.status !== 401) return response
     await response.body?.cancel().catch(() => undefined)
 
-    let refreshed: LoginResponse
-    try {
-      refreshed = await apiRequest<LoginResponse>('/auth/refresh-token', {
-        method: 'POST', body: jsonBody({ refreshToken: current.refreshToken, companyId: current.companyId }),
-      })
-    } catch (refreshError) {
-      clearSession()
-      throw refreshError instanceof ApiError ? refreshError : new ApiError('Sua sessÃ£o expirou. Entre novamente.', 401)
-    }
-
-    const next: AuthSession = {
-      ...current,
-      accessToken: refreshed.accessToken,
-      refreshToken: refreshed.refreshToken || current.refreshToken,
-      expiration: refreshed.expiration,
-      companyName: refreshed.companyName || current.companyName,
-    }
-    persistSession(next)
+    const next = await refreshSession(current)
     return apiStream(path, { ...options, token: next.accessToken })
-  }, [clearSession, persistSession])
+  }, [refreshSession])
 
   const loadCompanies = useCallback(() => request<AvailableCompany[]>('/auth/companies'), [request])
 
