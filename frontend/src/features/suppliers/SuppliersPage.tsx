@@ -1,73 +1,57 @@
-import { startTransition, useCallback, useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { Page, SupplierOption, SupplierRequest } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
+import { formatCnpj } from '../../shared/formatters'
+import { useApiResource } from '../../shared/useApiResource'
 import styles from './SuppliersPage.module.css'
 
 const PAGE_SIZE = 20
 type SupplierStatus = '' | 'active' | 'disabled'
 
-function formatCnpj(value: string) {
-  const digits = value.replace(/\D/g, '').slice(0, 14)
-  if (digits.length <= 2) return digits
-  if (digits.length <= 5) return `${digits.slice(0, 2)}.${digits.slice(2)}`
-  if (digits.length <= 8) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5)}`
-  if (digits.length <= 12) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`
-  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`
-}
-
 export function SuppliersPage() {
   const { request, session } = useAuth()
-  const [page, setPage] = useState<Page<SupplierOption> | null>(null)
   const [pageNumber, setPageNumber] = useState(0)
   const [status, setStatus] = useState<SupplierStatus>('')
-  const [reload, setReload] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState<SupplierOption | null | undefined>(undefined)
   const [statusSupplier, setStatusSupplier] = useState<SupplierOption | null>(null)
   const [savingStatus, setSavingStatus] = useState(false)
 
-  const loadSuppliers = useCallback(async (isActive: () => boolean) => {
-    setLoading(true)
-    setError('')
-    const base = status === 'active' ? '/suppliers/active' : status === 'disabled' ? '/suppliers/disabled' : '/suppliers'
-    try {
-      const result = await request<Page<SupplierOption>>(`${base}?page=${pageNumber}&size=${PAGE_SIZE}&sort=tradeName,asc`)
-      if (isActive()) setPage(result)
-    } catch (reason) {
-      if (isActive()) setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar os fornecedores.')
-    } finally {
-      if (isActive()) setLoading(false)
-    }
-  }, [pageNumber, request, status])
+  const base = status === 'active' ? '/suppliers/active' : status === 'disabled' ? '/suppliers/disabled' : '/suppliers'
+  const { data: page, error: loadError, loading, refresh } = useApiResource<Page<SupplierOption>>(
+    request,
+    `${base}?page=${pageNumber}&size=${PAGE_SIZE}&sort=tradeName,asc`,
+    session?.companyId,
+    'Não foi possível carregar os fornecedores.',
+  )
+  const error = actionError || loadError
 
-  useEffect(() => {
-    let active = true
-    setPage(null)
-    void loadSuppliers(() => active)
-    return () => { active = false }
-  }, [loadSuppliers, reload, session?.companyId])
+  function retryLoad() {
+    setActionError('')
+    refresh()
+  }
 
   function changeStatus(next: SupplierStatus) {
     setStatus(next)
     setPageNumber(0)
+    setActionError('')
   }
 
   async function toggleStatus() {
     if (!statusSupplier) return
     setSavingStatus(true)
-    setError('')
+    setActionError('')
     try {
       await request<void>(`/suppliers/${statusSupplier.id}/toggle-active`, { method: 'PATCH' })
       setNotice(`Fornecedor ${statusSupplier.active ? 'desativado' : 'ativado'} com sucesso.`)
       setStatusSupplier(null)
-      setReload((value) => value + 1)
+      refresh()
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Não foi possível atualizar a situação do fornecedor.')
+      setActionError(reason instanceof ApiError ? reason.message : 'Não foi possível atualizar a situação do fornecedor.')
       setStatusSupplier(null)
     } finally {
       setSavingStatus(false)
@@ -83,18 +67,18 @@ export function SuppliersPage() {
     </header>
 
     {notice && <div className={styles.notice} role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">×</button></div>}
-    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button></div>}
+    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => retryLoad()}>Tentar novamente</button></div>}
 
     <section className="data-card" aria-labelledby="suppliers-list-title">
       <div className={`data-card-header ${styles.cardHeader}`}>
         <div><h2 id="suppliers-list-title">Fornecedores da empresa</h2><p>{loading ? 'Carregando…' : `${page?.totalElements ?? 0} ${page?.totalElements === 1 ? 'fornecedor' : 'fornecedores'}`}</p></div>
         <div className={styles.listControls}>
           <label className={styles.statusFilter}>Situação<ThemedSelect className={styles.statusFilterSelect} label="Situação" value={status} onChange={(value) => changeStatus(value as SupplierStatus)} options={[{ value: '', label: 'Todos' }, { value: 'active', label: 'Ativos' }, { value: 'disabled', label: 'Inativos' }]} /></label>
-          <button className="button-secondary" type="button" disabled={loading} onClick={() => setReload((value) => value + 1)}>Atualizar</button>
+          <button className="button-secondary" type="button" disabled={loading} onClick={() => retryLoad()}>Atualizar</button>
         </div>
       </div>
 
-      {loading ? <div className={styles.state} role="status">Carregando fornecedores…</div> : error ? <div className={styles.state}><h3>Não foi possível carregar a lista</h3><p>Verifique sua conexão e tente novamente.</p><button className="button-secondary" type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button></div> : page?.content.length ? <>
+      {loading ? <div className={styles.state} role="status">Carregando fornecedores…</div> : error ? <div className={styles.state}><h3>Não foi possível carregar a lista</h3><p>Verifique sua conexão e tente novamente.</p><button className="button-secondary" type="button" onClick={() => retryLoad()}>Tentar novamente</button></div> : page?.content.length ? <>
         <div className={styles.tableWrap}><table className={styles.table}>
           <thead><tr><th>Fornecedor</th><th>CNPJ</th><th>E-mail</th><th>Telefone</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
           <tbody>{page.content.map((supplier) => <tr key={supplier.id}>
@@ -116,14 +100,14 @@ export function SuppliersPage() {
       setEditing(undefined)
       setNotice(created ? 'Fornecedor cadastrado com sucesso.' : 'Dados do fornecedor atualizados com sucesso.')
       if (created) { setStatus(''); setPageNumber(0) }
-      setReload((value) => value + 1)
+      retryLoad()
     })} />}
 
     {statusSupplier && <Dialog labelledBy="supplier-status-title" describedBy="supplier-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingStatus} closeOnEscape={!savingStatus} onClose={() => setStatusSupplier(null)}>
       <DialogConfirmationIcon>{statusSupplier.active ? '!' : '✓'}</DialogConfirmationIcon>
       <h2 id="supplier-status-title">{statusSupplier.active ? 'Desativar fornecedor?' : 'Ativar fornecedor?'}</h2>
       <p id="supplier-status-description"><strong>{statusSupplier.tradeName}</strong> {statusSupplier.active ? 'deixará de aparecer nas opções de fornecedor para novos produtos.' : 'voltará a aparecer nas opções de fornecedor para produtos.'}</p>
-      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusSupplier(null)}>Cancelar</button><button className={`button-primary ${statusSupplier.active ? 'button-danger' : ''}`} type="button" disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusSupplier.active ? 'Desativar fornecedor' : 'Ativar fornecedor'}</button></DialogFooter>
+      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusSupplier(null)}>Cancelar</button><button className={`button-primary ${statusSupplier.active ? 'button-danger' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusSupplier.active ? 'Desativar fornecedor' : 'Ativar fornecedor'}</button></DialogFooter>
     </Dialog>}
   </section>
 }
@@ -160,12 +144,12 @@ function SupplierForm({ supplier, onClose, onSaved }: { supplier: SupplierOption
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
       {error && <div className="form-alert" role="alert">{error}</div>}
       <div className={styles.formGrid}>
-        <label className={styles.wide}>Nome fantasia<input autoFocus required maxLength={100} value={tradeName} onChange={(event) => setTradeName(event.target.value)} /></label>
-        <label>CNPJ<input inputMode="numeric" autoComplete="off" required maxLength={18} value={formatCnpj(cnpj)} aria-describedby="supplier-cnpj-hint" onChange={(event) => setCnpj(event.target.value.replace(/\D/g, '').slice(0, 14))} /><small id="supplier-cnpj-hint" className={styles.hint}>14 números, sem pontos ou traços.</small></label>
-        <label>Telefone<input type="tel" required maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-        <label className={styles.wide}>E-mail<input type="email" required maxLength={100} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        <label className={styles.wide}>Nome fantasia<input name="tradeName" autoComplete="organization" required maxLength={100} value={tradeName} onChange={(event) => setTradeName(event.target.value)} /></label>
+        <label>CNPJ<input name="cnpj" inputMode="numeric" autoComplete="off" required maxLength={18} value={formatCnpj(cnpj)} aria-describedby="supplier-cnpj-hint" onChange={(event) => setCnpj(event.target.value.replace(/\D/g, '').slice(0, 14))} /><small id="supplier-cnpj-hint" className={styles.hint}>14 números, sem pontos ou traços.</small></label>
+        <label>Telefone<input name="phone" type="tel" autoComplete="tel" required maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+        <label className={styles.wide}>E-mail<input name="email" type="email" autoComplete="email" required maxLength={100} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
       </div>
-      <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : supplier ? 'Salvar alterações' : 'Cadastrar fornecedor'}</button></DialogFooter>
+      <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" aria-busy={saving || undefined} disabled={saving}>{saving ? 'Salvando…' : supplier ? 'Salvar alterações' : 'Cadastrar fornecedor'}</button></DialogFooter>
     </form>
   </Dialog>
 }

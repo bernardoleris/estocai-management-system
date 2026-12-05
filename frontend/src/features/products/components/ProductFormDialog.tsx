@@ -95,10 +95,10 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
 
           <div className={cx('product-form-grid')}>
             <label className={cx('product-form-wide')}>Nome do produto
-              <input autoFocus required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Café em grãos 500 g" />
+              <input name="name" autoComplete="off" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Café em grãos 500 g" />
             </label>
             <label>Código de barras
-              <input maxLength={50} value={barcode} onChange={(event) => setBarcode(event.target.value)} placeholder="Opcional" />
+              <input name="barcode" autoComplete="off" maxLength={50} value={barcode} onChange={(event) => setBarcode(event.target.value)} placeholder="Opcional" />
             </label>
             {canEditReferences ? <label>Fornecedor
               <ThemedSelect label="Fornecedor" value={supplierId} onChange={setSupplierId} disabled={loadingSuppliers} className={cx('product-form-select')} options={[{ value: '', label: loadingSuppliers ? 'Carregando fornecedores…' : 'Sem fornecedor' }, ...(product?.supplierId && !suppliers.some((supplier) => supplier.id === product.supplierId) ? [{ value: String(product.supplierId), label: `${product.supplierTradeName || 'Fornecedor atual'} ${suppliersError ? '(indisponível)' : '(inativo)'}` }] : []), ...suppliers.map((supplier) => ({ value: String(supplier.id), label: supplier.tradeName }))]} />
@@ -110,26 +110,26 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
               <ThemedSelect id="product-brand" label="Marca" required value={brandId} onChange={(value) => { setBrandId(value); if (value) setError('') }} disabled={loadingReferences || !brands.length} className={cx('product-form-select')} options={[{ value: '', label: 'Selecione uma marca', disabled: true }, ...brands.map((brand) => ({ value: String(brand.id), label: brand.name }))]} />
             </label> : <div className={cx('product-form-readonly')}><span>Marca</span><strong>{product?.brandName || '—'}</strong></div>}
             <label>Preço de compra
-              <span className={cx('product-money-input')}><span>R$</span><input required type="number" min="0" step="0.01" value={purchasePrice} onChange={(event) => setPurchasePrice(event.target.value)} placeholder="0,00" /></span>
+              <span className={cx('product-money-input')}><span>R$</span><input name="purchasePrice" inputMode="decimal" required type="number" min="0" step="0.01" value={purchasePrice} onChange={(event) => setPurchasePrice(event.target.value)} placeholder="0,00" /></span>
             </label>
             <label>Preço de venda
-              <span className={cx('product-money-input')}><span>R$</span><input required type="number" min="0.01" step="0.01" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} placeholder="0,00" /></span>
+              <span className={cx('product-money-input')}><span>R$</span><input name="salePrice" inputMode="decimal" required type="number" min="0.01" step="0.01" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} placeholder="0,00" /></span>
             </label>
             {product ? (
               <div className={cx('product-stock-preserved')}><span>Estoque atual</span><strong>{product.quantity} unid.</strong><small>O estoque será preservado nesta edição.</small></div>
             ) : (
               <label>Estoque inicial
-                <input required type="number" min="0" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+                <input name="initialQuantity" required type="number" min="0" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
               </label>
             )}
             <label className={cx('product-form-wide')}>Descrição
-              <textarea maxLength={255} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Detalhes opcionais do produto" />
+              <textarea name="description" maxLength={255} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Detalhes opcionais do produto" />
             </label>
           </div>
 
           <DialogFooter>
             <button className={cx('button-secondary')} type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className={cx('button-primary')} type="submit" disabled={saving || loadingReferences || Boolean(referencesError) || (canEditReferences && (!categories.length || !brands.length))}>
+            <button className={cx('button-primary')} type="submit" aria-busy={saving || undefined} disabled={saving || loadingReferences || Boolean(referencesError) || (canEditReferences && (!categories.length || !brands.length))}>
               {saving ? 'Salvando…' : product ? 'Salvar alterações' : 'Cadastrar produto'}
             </button>
           </DialogFooter>

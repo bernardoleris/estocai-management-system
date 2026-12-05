@@ -11,7 +11,7 @@
   min-height: 44px;
   flex: none;
   padding: 0 17px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .products-add-button span {
@@ -31,7 +31,7 @@
   border-radius: 9px;
   background: var(--green-soft);
   color: var(--green);
-  font-size: 13px;
+  font-size: var(--type-utility);
   line-height: 1.5;
 }
 
@@ -46,7 +46,7 @@
   border-radius: 9px;
   background: var(--warning-bg);
   color: var(--warning);
-  font-size: 13px;
+  font-size: var(--type-utility);
   line-height: 1.5;
 }
 
@@ -76,12 +76,12 @@
 }
 
 .products-card-header p {
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .products-refresh {
-  min-height: 40px;
-  font-size: 13px;
+  min-height: 44px;
+  font-size: var(--type-utility);
 }
 
 .products-filters {
@@ -100,16 +100,16 @@
   min-width: 150px;
   gap: 7px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 650;
 }
 
 .products-filters :global(.products-filter-trigger) {
   width: 190px;
-  height: 42px;
+  min-height: 44px;
   padding: 0 11px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .products-filters :global(.products-filter-trigger:focus-visible),
@@ -125,7 +125,7 @@
   max-width: 38ch;
   padding: 0 0 11px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.5;
 }
 
@@ -144,7 +144,7 @@
   padding: 14px 17px;
   background: var(--surface-muted);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 700;
   letter-spacing: .045em;
   text-transform: uppercase;
@@ -154,7 +154,7 @@
   padding: 15px 17px;
   border-top: 1px solid var(--line);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--type-utility);
   vertical-align: middle;
 }
 
@@ -171,7 +171,7 @@
 .product-name-cell strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -180,7 +180,7 @@
 .product-name-cell span {
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--type-utility);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -188,7 +188,7 @@
 .product-name-cell small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -200,7 +200,7 @@
   border-radius: 100px;
   background: var(--green-soft);
   color: var(--green);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -212,7 +212,7 @@
 
 .product-price {
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   white-space: nowrap;
@@ -224,7 +224,7 @@
   min-height: 26px;
   padding: 4px 9px;
   border-radius: 100px;
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -259,7 +259,7 @@
   padding: 15px 20px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .products-pagination > div {
@@ -269,8 +269,8 @@
 }
 
 .products-pagination :global(.button-secondary) {
-  min-height: 38px;
-  font-size: 12px;
+  min-height: 44px;
+  font-size: var(--type-caption);
 }
 
 .products-state {
@@ -281,7 +281,7 @@
   gap: 12px;
   padding: 24px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--type-body-small);
   text-align: center;
 }
 
@@ -296,7 +296,7 @@
   max-width: 45ch;
   margin: 0 0 5px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-utility);
   line-height: 1.6;
 }
 
@@ -335,7 +335,7 @@
   border-radius: 8px;
   background: var(--green-soft);
   color: var(--green);
-  font-size: 13px;
+  font-size: var(--type-utility);
   line-height: 1.5;
 }
 
@@ -360,7 +360,7 @@
 
 .product-form-grid label {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .product-form-wide {
@@ -378,7 +378,7 @@
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .product-form-select {
@@ -389,7 +389,7 @@
 .product-form-select :global(.themed-select-trigger) {
   min-height: 44px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .product-form textarea {
@@ -420,11 +420,11 @@
 .product-money-input > span {
   padding-left: 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .product-form .product-money-input input {
-  min-height: 42px;
+  min-height: 44px;
   border: 0;
   box-shadow: none;
 }
@@ -454,14 +454,14 @@
 
 .product-form-readonly > span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 650;
 }
 
 .product-form-readonly > strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -469,7 +469,7 @@
 
 .product-stock-preserved > span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .product-stock-preserved strong {
@@ -479,7 +479,7 @@
 
 .product-stock-preserved small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .product-details-grid {
@@ -499,13 +499,13 @@
 
 .product-details-grid dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .product-details-grid dd {
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-body-small);
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -515,9 +515,10 @@
 }
 
 .product-deactivate-confirm {
-  border-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--line));
   background: var(--danger-bg);
   color: var(--danger);
+  box-shadow: none;
 }
 
 .product-deactivate-confirm:hover {
@@ -559,7 +560,7 @@
     justify-content: flex-start;
     flex-wrap: wrap;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
 
   .product-card-meta span + span::before {

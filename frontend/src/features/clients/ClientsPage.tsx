@@ -1,10 +1,11 @@
-import { startTransition, useCallback, useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { Client, ClientAddress, ClientRequest, Page } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { formatDocument } from '../../shared/formatters'
+import { useApiResource } from '../../shared/useApiResource'
 import styles from './ClientsPage.module.css'
 
 const PAGE_SIZE = 20
@@ -18,46 +19,36 @@ function formatPhone(value: string | null) {
 export function ClientsPage() {
   const { request, session } = useAuth()
   const [pageNumber, setPageNumber] = useState(0)
-  const [page, setPage] = useState<Page<Client> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
-  const [reload, setReload] = useState(0)
   const [editingClient, setEditingClient] = useState<Client | null | undefined>(undefined)
   const [statusClient, setStatusClient] = useState<Client | null>(null)
   const [savingStatus, setSavingStatus] = useState(false)
 
-  const loadClients = useCallback(async (active: () => boolean) => {
-    setLoading(true)
-    setError('')
-    try {
-      const result = await request<Page<Client>>(`/clients?page=${pageNumber}&size=${PAGE_SIZE}&sort=id,desc`)
-      if (active()) setPage(result)
-    } catch (reason) {
-      if (active()) setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar os clientes.')
-    } finally {
-      if (active()) setLoading(false)
-    }
-  }, [pageNumber, request])
+  const { data: page, error: loadError, loading, refresh } = useApiResource<Page<Client>>(
+    request,
+    `/clients?page=${pageNumber}&size=${PAGE_SIZE}&sort=id,desc`,
+    session?.companyId,
+    'Não foi possível carregar os clientes.',
+  )
+  const error = actionError || loadError
 
-  useEffect(() => {
-    let active = true
-    setPage(null)
-    void loadClients(() => active)
-    return () => { active = false }
-  }, [loadClients, reload, session?.companyId])
+  function retryLoad() {
+    setActionError('')
+    refresh()
+  }
 
   async function toggleStatus() {
     if (!statusClient) return
     setSavingStatus(true)
-    setError('')
+    setActionError('')
     try {
       await request<void>(`/clients/${statusClient.id}/toggle-active`, { method: 'PATCH' })
       setNotice(`Cliente ${statusClient.user.active ? 'desativado' : 'ativado'} com sucesso.`)
       setStatusClient(null)
-      setReload((value) => value + 1)
+      refresh()
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Não foi possível atualizar a situação do cliente.')
+      setActionError(reason instanceof ApiError ? reason.message : 'Não foi possível atualizar a situação do cliente.')
       setStatusClient(null)
     } finally {
       setSavingStatus(false)
@@ -79,15 +70,15 @@ export function ClientsPage() {
     </header>
 
     {notice && <div className={styles.notice} role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">×</button></div>}
-    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button></div>}
+    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => retryLoad()}>Tentar novamente</button></div>}
 
     <section className="data-card" aria-labelledby="clients-list-title">
       <div className="data-card-header">
         <div><h2 id="clients-list-title">Clientes da empresa</h2><p>{loading ? 'Carregando…' : `${page?.totalElements ?? 0} ${page?.totalElements === 1 ? 'cliente' : 'clientes'}`}</p></div>
-        <button className="button-secondary" type="button" disabled={loading} onClick={() => setReload((value) => value + 1)}><span aria-hidden="true">↻</span> Atualizar</button>
+        <button className="button-secondary" type="button" disabled={loading} onClick={() => retryLoad()}><span aria-hidden="true">↻</span> Atualizar</button>
       </div>
 
-      {loading ? <div className={styles.state} role="status">Carregando clientes…</div> : error ? <div className={styles.state}><h3>Não foi possível carregar a lista</h3><p>Verifique sua conexão e tente novamente.</p><button className="button-secondary" type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button></div> : page?.content.length ? <>
+      {loading ? <div className={styles.state} role="status">Carregando clientes…</div> : error ? <div className={styles.state}><h3>Não foi possível carregar a lista</h3><p>Verifique sua conexão e tente novamente.</p><button className="button-secondary" type="button" onClick={() => retryLoad()}>Tentar novamente</button></div> : page?.content.length ? <>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead><tr><th>Cliente</th><th>Documento</th><th>E-mail</th><th>Telefone</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
@@ -117,14 +108,14 @@ export function ClientsPage() {
       setEditingClient(undefined)
       setNotice(created ? 'Cliente cadastrado com sucesso.' : 'Dados do cliente atualizados com sucesso.')
       if (created) setPageNumber(0)
-      setReload((value) => value + 1)
+      retryLoad()
     })} />}
 
     {statusClient && <Dialog labelledBy="client-status-title" describedBy="client-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingStatus} closeOnEscape={!savingStatus} onClose={() => setStatusClient(null)}>
       <DialogConfirmationIcon>{statusClient.user.active ? '!' : '✓'}</DialogConfirmationIcon>
       <h2 id="client-status-title">{statusClient.user.active ? 'Desativar cliente?' : 'Ativar cliente?'}</h2>
       <p id="client-status-description"><strong>{statusClient.user.firstName} {statusClient.user.lastName}</strong> {statusClient.user.active ? 'não poderá ser selecionado em novas vendas.' : 'voltará a ficar disponível para novas vendas.'}</p>
-      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusClient(null)}>Cancelar</button><button className={`button-primary ${statusClient.user.active ? 'button-danger' : ''}`} type="button" disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusClient.user.active ? 'Desativar cliente' : 'Ativar cliente'}</button></DialogFooter>
+      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusClient(null)}>Cancelar</button><button className={`button-primary ${statusClient.user.active ? 'button-danger' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusClient.user.active ? 'Desativar cliente' : 'Ativar cliente'}</button></DialogFooter>
     </Dialog>}
   </section>
 }
@@ -211,7 +202,7 @@ function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClo
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
       {error && <div className="form-alert" role="alert">{error}</div>}
       <div className={styles.formGrid}>
-        <label>Nome<input autoFocus required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
+        <label>Nome<input required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
         <label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
         <label className={styles.spanTwo}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
         <label>Telefone <span className={styles.optional}>opcional</span><input type="tel" maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
@@ -229,7 +220,7 @@ function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClo
         <label>UF<input required minLength={2} maxLength={2} value={state} onChange={(event) => setState(event.target.value.replace(/[^a-z]/gi, '').toUpperCase())} /></label>
         <label>CEP<input required inputMode="numeric" maxLength={9} value={zipCode} onChange={(event) => setZipCode(event.target.value.replace(/\D/g, '').slice(0, 8))} /></label>
       </fieldset>}
-      <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : client ? 'Salvar alterações' : 'Cadastrar cliente'}</button></DialogFooter>
+      <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" aria-busy={saving || undefined} disabled={saving}>{saving ? 'Salvando…' : client ? 'Salvar alterações' : 'Cadastrar cliente'}</button></DialogFooter>
     </form>
   </Dialog>
 }

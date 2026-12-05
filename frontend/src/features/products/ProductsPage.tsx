@@ -1,49 +1,42 @@
-import { startTransition, useEffect, useMemo, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../../api/http'
 import type { NamedOption, Page, Product, SupplierOption } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
+import { formatCurrency, formatShortDate } from '../../shared/formatters'
+import { useSearchParams } from 'react-router-dom'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { ProductFormDialog } from './components/ProductFormDialog'
+import { fetchAllPages } from '../../shared/fetchAllPages'
 import styles from './ProductsPage.module.css'
 
 type FilterKind = '' | 'category' | 'brand' | 'supplier'
 type ProductStatus = 'active' | 'all'
 
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' })
-
 function cx(...classNames: Array<string | false | undefined>) {
   return classNames.flatMap((className) => className ? className.split(/\s+/).map((name) => styles[name] ?? name) : []).join(' ')
 }
 
-async function loadAllSuppliers(request: ReturnType<typeof useAuth>['request']) {
-  const firstPage = await request<Page<SupplierOption>>('/suppliers/active?page=0&size=100&sort=tradeName,asc')
-  const remainingPages = await Promise.all(Array.from({ length: Math.max(firstPage.totalPages - 1, 0) }, (_, index) =>
-    request<Page<SupplierOption>>(`/suppliers/active?page=${index + 1}&size=100&sort=tradeName,asc`),
-  ))
-  return [...firstPage.content, ...remainingPages.flatMap((page) => page.content)]
-}
-
 export function ProductsPage() {
   const { request, session } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const canManageReferences = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN'
   const canEditProducts = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN' || session?.role === 'OPERATOR'
   const [page, setPage] = useState<Page<Product> | null>(null)
   const [loadedProductQuery, setLoadedProductQuery] = useState<string | null>(null)
-  const [pageNumber, setPageNumber] = useState(0)
-  const [status, setStatus] = useState<ProductStatus>('active')
-  const [filterKind, setFilterKind] = useState<FilterKind>('')
-  const [filterId, setFilterId] = useState('')
+  const requestedPage = Number.parseInt(searchParams.get('page') ?? '0', 10)
+  const pageNumber = Number.isFinite(requestedPage) ? Math.max(0, requestedPage) : 0
+  const status: ProductStatus = searchParams.get('status') === 'all' ? 'all' : 'active'
+  const requestedKind = searchParams.get('kind') ?? ''
+  const filterKind: FilterKind = ['', 'category', 'brand', 'supplier'].includes(requestedKind) ? requestedKind as FilterKind : ''
+  const filterId = searchParams.get('id') ?? ''
   const [categories, setCategories] = useState<NamedOption[]>([])
   const [brands, setBrands] = useState<NamedOption[]>([])
-  const [referencesCompanyId, setReferencesCompanyId] = useState<number | null>(null)
-  const [suppliersCompanyId, setSuppliersCompanyId] = useState<number | null>(null)
   const [suppliers, setSuppliers] = useState<SupplierOption[]>([])
   const [referencesError, setReferencesError] = useState('')
   const [suppliersError, setSuppliersError] = useState('')
-  const [loadingReferences, setLoadingReferences] = useState(true)
-  const [loadingSuppliers, setLoadingSuppliers] = useState(true)
+  const [loadedReferencesKey, setLoadedReferencesKey] = useState<string | null>(null)
+  const [loadedSuppliersKey, setLoadedSuppliersKey] = useState<string | null>(null)
   const [referencesRetry, setReferencesRetry] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -51,18 +44,34 @@ export function ProductsPage() {
   const [createBlockMessage, setCreateBlockMessage] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
   const [formProduct, setFormProduct] = useState<Product | null | undefined>(undefined)
+
+  const updateListSearch = useCallback((updates: Partial<Record<'page' | 'status' | 'kind' | 'id', string>>) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      for (const [key, value] of Object.entries(updates)) {
+        const isDefault = value === '' || (key === 'page' && value === '0') || (key === 'status' && value === 'active')
+        if (isDefault) next.delete(key)
+        else if (value !== undefined) next.set(key, value)
+      }
+      return next
+    })
+  }, [setSearchParams])
+
+  const setPageNumber = useCallback((update: number | ((current: number) => number)) => {
+    const next = typeof update === 'function' ? update(pageNumber) : update
+    updateListSearch({ page: String(Math.max(0, next)) })
+  }, [pageNumber, updateListSearch])
   const [detailsProduct, setDetailsProduct] = useState<Product | null>(null)
   const [productToDeactivate, setProductToDeactivate] = useState<Product | null>(null)
   const [changingProductId, setChangingProductId] = useState<number | null>(null)
-  const referencesPending = canManageReferences && (loadingReferences || referencesCompanyId !== session?.companyId)
-  const suppliersPending = canManageReferences && (loadingSuppliers || suppliersCompanyId !== session?.companyId)
+  const referencesQueryKey = JSON.stringify([session?.companyId, referencesRetry])
+  const referencesPending = canManageReferences && loadedReferencesKey !== referencesQueryKey
+  const suppliersPending = canManageReferences && loadedSuppliersKey !== referencesQueryKey
   const productQueryKey = JSON.stringify([session?.companyId, pageNumber, status, filterKind, filterId, reloadToken])
   const productCatalogLoading = loading || loadedProductQuery !== productQueryKey
 
   useEffect(() => {
     let current = true
-    setLoading(true)
-    setError('')
 
     const query = `?page=${pageNumber}&size=20&sort=name,asc`
     const path = filterId && filterKind
@@ -73,6 +82,7 @@ export function ProductsPage() {
       .then((result) => {
         if (!current) return
         setPage(result)
+        setError('')
         if (result.content.length === 0 && pageNumber > 0 && !result.first) setPageNumber(result.number - 1)
       })
       .catch((reason: unknown) => {
@@ -85,13 +95,11 @@ export function ProductsPage() {
       })
 
     return () => { current = false }
-  }, [filterId, filterKind, pageNumber, productQueryKey, reloadToken, request, session?.companyId, status])
+  }, [filterId, filterKind, pageNumber, productQueryKey, reloadToken, request, session?.companyId, setPageNumber, status])
 
   useEffect(() => {
     if (!canManageReferences) return
     let current = true
-    setLoadingReferences(true)
-    setReferencesError('')
     Promise.all([
       request<NamedOption[]>('/categories'),
       request<NamedOption[]>('/brands'),
@@ -100,20 +108,22 @@ export function ProductsPage() {
         if (!current) return
         setCategories(nextCategories)
         setBrands(nextBrands)
+        setReferencesError('')
       })
       .catch((reason: unknown) => {
         if (current) setReferencesError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar categorias e marcas.')
       })
       .finally(() => {
         if (!current) return
-        setReferencesCompanyId(session?.companyId ?? null)
-        setLoadingReferences(false)
+        setLoadedReferencesKey(referencesQueryKey)
       })
 
-    setLoadingSuppliers(true)
-    setSuppliersError('')
-    loadAllSuppliers(request)
-      .then((nextSuppliers) => { if (current) setSuppliers(nextSuppliers) })
+    fetchAllPages<SupplierOption>(request, (page, size) => `/suppliers/active?page=${page}&size=${size}&sort=tradeName,asc`)
+      .then((nextSuppliers) => {
+        if (!current) return
+        setSuppliers(nextSuppliers)
+        setSuppliersError('')
+      })
       .catch((reason: unknown) => {
         if (!current) return
         setSuppliers([])
@@ -121,12 +131,11 @@ export function ProductsPage() {
       })
       .finally(() => {
         if (!current) return
-        setSuppliersCompanyId(session?.companyId ?? null)
-        setLoadingSuppliers(false)
+        setLoadedSuppliersKey(referencesQueryKey)
       })
 
     return () => { current = false }
-  }, [canManageReferences, referencesRetry, request, session?.companyId])
+  }, [canManageReferences, referencesQueryKey, referencesRetry, request])
 
   const filterOptions = useMemo(() => {
     if (filterKind === 'category') return categories.map(({ id, name }) => ({ id, name }))
@@ -141,17 +150,11 @@ export function ProductsPage() {
   }, [filterId, filterOptions])
 
   function changeStatus(nextStatus: ProductStatus) {
-    setStatus(nextStatus)
-    setFilterKind('')
-    setFilterId('')
-    setPageNumber(0)
+    updateListSearch({ status: nextStatus, kind: '', id: '', page: '0' })
   }
 
   function changeFilterKind(nextKind: FilterKind) {
-    setFilterKind(nextKind)
-    setFilterId('')
-    setPageNumber(0)
-    if (nextKind) setStatus('active')
+    updateListSearch({ kind: nextKind, id: '', page: '0', ...(nextKind ? { status: 'active' } : {}) })
   }
 
   function openNewProductForm() {
@@ -247,7 +250,7 @@ export function ProductsPage() {
             <ThemedSelect className="products-filter-trigger" label="Filtrar por" value={filterKind} onChange={(value) => changeFilterKind(value as FilterKind)} options={[{ value: '', label: 'Sem filtro' }, { value: 'category', label: 'Categoria' }, { value: 'brand', label: 'Marca' }, { value: 'supplier', label: 'Fornecedor' }]} />
           </label>
           {filterKind && <label className={cx('products-filter-value')}>{filterKind === 'category' ? 'Categoria' : filterKind === 'brand' ? 'Marca' : 'Fornecedor'}
-            <ThemedSelect className="products-filter-trigger" label={filterKind === 'category' ? 'Categoria' : filterKind === 'brand' ? 'Marca' : 'Fornecedor'} value={filterId} onChange={(value) => { setFilterId(value); setPageNumber(0) }} disabled={referencesPending || (filterKind === 'supplier' ? suppliersPending : false) || filterOptions.length === 0} options={[{ value: '', label: 'Selecione' }, ...filterOptions.map((option) => ({ value: String(option.id), label: option.name }))]} />
+            <ThemedSelect className="products-filter-trigger" label={filterKind === 'category' ? 'Categoria' : filterKind === 'brand' ? 'Marca' : 'Fornecedor'} value={filterId} onChange={(value) => updateListSearch({ id: value, page: '0' })} disabled={referencesPending || (filterKind === 'supplier' ? suppliersPending : false) || filterOptions.length === 0} options={[{ value: '', label: 'Selecione' }, ...filterOptions.map((option) => ({ value: String(option.id), label: option.name }))]} />
           </label>}
           <span className={cx('products-filter-note')}>Os filtros por categoria, marca e fornecedor mostram produtos ativos.</span>
           </>}
@@ -264,7 +267,7 @@ export function ProductsPage() {
                   <td>{product.categoryName}</td>
                   <td><div className={cx('product-name-cell')}><span>{product.brandName}</span><small>{product.supplierTradeName || 'Sem fornecedor'}</small></div></td>
                   <td><span className={cx('product-stock', product.quantity === 0 && 'product-stock-empty')}>{product.quantity} unid.</span></td>
-                  <td className={cx('product-price')}>{money.format(product.salePrice)}</td>
+                  <td className={cx('product-price')}>{formatCurrency.format(product.salePrice)}</td>
                   <td><span className={cx('product-status', product.active ? 'product-status-active' : 'product-status-inactive')}>{product.active ? 'Ativo' : 'Inativo'}</span></td>
                   <td>{productActions(product)}</td>
                 </tr>)}</tbody>
@@ -275,7 +278,7 @@ export function ProductsPage() {
               {page.content.map((product) => <article className={cx('product-card')} key={product.id}>
                 <div className={cx('product-card-top')}><div className={cx('product-name-cell')}><strong>{product.name}</strong><small>{product.barcode || 'Sem código de barras'}</small></div><span className={cx('product-status', product.active ? 'product-status-active' : 'product-status-inactive')}>{product.active ? 'Ativo' : 'Inativo'}</span></div>
                 <div className={cx('product-card-meta')}><span>{product.categoryName}</span><span>{product.brandName}</span></div>
-                <div className={cx('product-card-bottom')}><span className={cx('product-stock', product.quantity === 0 && 'product-stock-empty')}>{product.quantity} unid. em estoque</span><strong className={cx('product-price')}>{money.format(product.salePrice)}</strong></div>
+                <div className={cx('product-card-bottom')}><span className={cx('product-stock', product.quantity === 0 && 'product-stock-empty')}>{product.quantity} unid. em estoque</span><strong className={cx('product-price')}>{formatCurrency.format(product.salePrice)}</strong></div>
                 {productActions(product)}
               </article>)}
             </div>
@@ -312,10 +315,7 @@ export function ProductsPage() {
         onSaved={(saved) => startTransition(() => {
           setFormProduct(undefined)
           setNotice(saved.active ? 'Produto salvo com sucesso.' : 'Produto salvo como inativo.')
-          setPageNumber(0)
-          setFilterKind('')
-          setFilterId('')
-          setStatus('active')
+          updateListSearch({ page: '0', kind: '', id: '', status: 'active' })
           setReloadToken((value) => value + 1)
         })}
       />}
@@ -331,9 +331,9 @@ export function ProductsPage() {
             <div><dt>Fornecedor</dt><dd>{detailsProduct.supplierTradeName || 'Não informado'}</dd></div>
             <div><dt>Código de barras</dt><dd>{detailsProduct.barcode || 'Não informado'}</dd></div>
             <div><dt>Estoque</dt><dd>{detailsProduct.quantity} unidades</dd></div>
-            <div><dt>Preço de compra</dt><dd>{money.format(detailsProduct.purchasePrice)}</dd></div>
-            <div><dt>Preço de venda</dt><dd>{money.format(detailsProduct.salePrice)}</dd></div>
-            <div><dt>Cadastrado em</dt><dd>{detailsProduct.createdAt ? date.format(new Date(detailsProduct.createdAt)) : '—'}</dd></div>
+            <div><dt>Preço de compra</dt><dd>{formatCurrency.format(detailsProduct.purchasePrice)}</dd></div>
+            <div><dt>Preço de venda</dt><dd>{formatCurrency.format(detailsProduct.salePrice)}</dd></div>
+            <div><dt>Cadastrado em</dt><dd>{detailsProduct.createdAt ? formatShortDate.format(new Date(detailsProduct.createdAt)) : '—'}</dd></div>
             <div className={cx('product-detail-description')}><dt>Descrição</dt><dd>{detailsProduct.description || 'Sem descrição.'}</dd></div>
           </dl>
           <DialogFooter>
@@ -346,7 +346,7 @@ export function ProductsPage() {
           <DialogConfirmationIcon>!</DialogConfirmationIcon>
           <h2 id="deactivate-title">Desativar produto?</h2>
           <p id="deactivate-description"><strong>{productToDeactivate.name}</strong> deixará de aparecer nas novas vendas. Você pode reativá-lo depois.</p>
-          <DialogFooter><button className={cx('button-secondary')} type="button" onClick={() => setProductToDeactivate(null)}>Cancelar</button><button className={cx('button-primary button-danger product-deactivate-confirm')} type="button" disabled={changingProductId === productToDeactivate.id} onClick={() => void toggleProduct(productToDeactivate)}>{changingProductId === productToDeactivate.id ? 'Desativando…' : 'Desativar produto'}</button></DialogFooter>
+          <DialogFooter><button className={cx('button-secondary')} type="button" onClick={() => setProductToDeactivate(null)}>Cancelar</button><button className={cx('button-primary button-danger product-deactivate-confirm')} type="button" aria-busy={changingProductId === productToDeactivate.id || undefined} disabled={changingProductId === productToDeactivate.id} onClick={() => void toggleProduct(productToDeactivate)}>{changingProductId === productToDeactivate.id ? 'Desativando…' : 'Desativar produto'}</button></DialogFooter>
       </Dialog>}
     </section>
   )

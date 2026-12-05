@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { CompanySettings, CompanySettingsRequest } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
+import { formatTaxDocument } from '../../shared/formatters'
 import styles from './CompanySettingsPage.module.css'
 
 const timezones = [
@@ -25,18 +26,12 @@ function toForm(company: CompanySettings): SettingsForm {
   return {
     legalName: company.legalName,
     tradeName: company.tradeName,
-    documentNumber: formatDocument(company.documentNumber ?? ''),
+    documentNumber: formatTaxDocument(company.documentNumber ?? ''),
     email: company.email ?? '',
     phone: company.phone ?? '',
     receiptAddress: company.receiptAddress ?? '',
     timezone: company.timezone,
   }
-}
-
-function formatDocument(value: string) {
-  const digits = value.replace(/\D/g, '').slice(0, 14)
-  if (digits.length > 11) return digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})/, (_match, a, b, c, d, e) => [a, b, c, d].filter(Boolean).join('.') + (e ? `-${e}` : ''))
-  return digits.replace(/(\d{3})(\d{0,3})(\d{0,3})(\d{0,2})/, (_match, a, b, c, d) => `${a}${b ? `.${b}` : ''}${c ? `.${c}` : ''}${d ? `-${d}` : ''}`)
 }
 
 function isSameForm(first: SettingsForm, second: SettingsForm) {
@@ -57,22 +52,24 @@ export function CompanySettingsPage() {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError('')
-    setCompany(null)
-    setForm(null)
-    setInitialForm(null)
     request<CompanySettings>('/company/settings').then((result) => {
       if (!active) return
       const nextForm = toForm(result)
       setCompany(result)
       setForm(nextForm)
       setInitialForm(nextForm)
+      setError('')
     }).catch((reason: unknown) => {
       if (active) setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar os dados da empresa.')
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [reload, request, session?.companyId])
+
+  function retryLoad() {
+    setError('')
+    setLoading(true)
+    setReload((value) => value + 1)
+  }
 
   function change<K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) {
     setForm((current) => current ? { ...current, [key]: value } : current)
@@ -117,6 +114,7 @@ export function CompanySettingsPage() {
   }
 
   const changed = Boolean(form && initialForm && !isSameForm(form, initialForm))
+  const settingsLoading = loading || Boolean(company && company.companyId !== session?.companyId)
 
   return <section className={`page-section ${styles.page}`}>
     <header className={`page-heading ${styles.heading}`}>
@@ -124,22 +122,22 @@ export function CompanySettingsPage() {
     </header>
 
     {notice && <div className={styles.notice} role="status">{notice}</div>}
-    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button></div>}
+    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={retryLoad}>Tentar novamente</button></div>}
 
-    {loading ? <div className={styles.loading} role="status">Carregando dados da empresa…</div> : form && company ? <form onSubmit={(event) => void save(event)}>
+    {settingsLoading ? <div className={styles.loading} role="status">Carregando dados da empresa…</div> : form && company ? <form onSubmit={(event) => void save(event)}>
       <div className={styles.columns}>
         <section className={`data-card ${styles.formCard}`} aria-labelledby="company-data-title">
           <div className={styles.cardHeading}><h2 id="company-data-title">Dados cadastrais</h2><p>Informações que identificam sua empresa nos registros.</p></div>
           <div className={styles.fields}>
             <label className={styles.field}>Nome fantasia<input required maxLength={150} value={form.tradeName} onChange={(event) => change('tradeName', event.target.value)} /></label>
             <label className={styles.field}>Razão social<input required maxLength={150} value={form.legalName} onChange={(event) => change('legalName', event.target.value)} /></label>
-            <label className={styles.field}>CPF ou CNPJ<input inputMode="numeric" autoComplete="off" aria-invalid={Boolean(documentError)} aria-describedby={documentError ? 'company-document-error' : undefined} value={form.documentNumber} onChange={(event) => { setDocumentError(''); change('documentNumber', formatDocument(event.target.value)) }} /><small id="company-document-error" className={styles.fieldError} aria-live="polite">{documentError}</small></label>
+            <label className={styles.field}>CPF ou CNPJ<input inputMode="numeric" autoComplete="off" aria-invalid={Boolean(documentError)} aria-describedby={documentError ? 'company-document-error' : undefined} value={form.documentNumber} onChange={(event) => { setDocumentError(''); change('documentNumber', formatTaxDocument(event.target.value)) }} /><small id="company-document-error" className={styles.fieldError} aria-live="polite">{documentError}</small></label>
             <label className={styles.field}>E-mail de contato<input type="email" maxLength={100} autoComplete="email" value={form.email} onChange={(event) => change('email', event.target.value)} /></label>
             <label className={styles.field}>Telefone<input type="tel" maxLength={20} autoComplete="tel" value={form.phone} onChange={(event) => change('phone', event.target.value)} /></label>
             <label className={`${styles.field} ${styles.fullField}`}>Endereço comercial<input maxLength={255} autoComplete="street-address" placeholder="Rua, número, bairro, cidade e UF" value={form.receiptAddress} onChange={(event) => change('receiptAddress', event.target.value)} /><span className={styles.fieldHint}>Será exibido nos comprovantes de venda em PDF.</span></label>
           </div>
           <div className={styles.formDivider} />
-          <div className={styles.formFooter}><div><h3>Contato da empresa</h3><p>Use um e-mail acompanhado pela equipe responsável pela conta.</p></div><button className="button-primary" type="submit" disabled={saving || !changed}>{saving ? 'Salvando…' : 'Salvar alterações'}</button></div>
+          <div className={styles.formFooter}><div><h3>Contato da empresa</h3><p>Use um e-mail acompanhado pela equipe responsável pela conta.</p></div><button className="button-primary" type="submit" aria-busy={saving || undefined} disabled={saving || !changed}>{saving ? 'Salvando…' : 'Salvar alterações'}</button></div>
         </section>
 
         <aside className={styles.sideColumn}>

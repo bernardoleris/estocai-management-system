@@ -1,9 +1,10 @@
-import { startTransition, useCallback, useEffect, useState, type FormEvent } from 'react'
+import { startTransition, useState, type FormEvent } from 'react'
 import { ApiError, jsonBody } from '../../api/http'
 import type { CompanyMember, CompanyMemberCreateRequest, CompanyMemberRoleRequest, CompanyRole, ExistingCompanyMemberRequest } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
+import { useApiResource } from '../../shared/useApiResource'
 import styles from './MembersPage.module.css'
 
 type MemberStatus = 'all' | 'active' | 'inactive'
@@ -12,41 +13,32 @@ const roleLabels: Record<CompanyRole, string> = { COMPANY_OWNER: 'Proprietário'
 
 export function MembersPage() {
   const { request, session, updateCurrentRole } = useAuth()
-  const [members, setMembers] = useState<CompanyMember[]>([])
   const [status, setStatus] = useState<MemberStatus>('active')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
-  const [reload, setReload] = useState(0)
   const [dialogMode, setDialogMode] = useState<DialogMode>(null)
   const [roleMember, setRoleMember] = useState<CompanyMember | null>(null)
   const [statusMember, setStatusMember] = useState<CompanyMember | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const loadMembers = useCallback(async (isActive: () => boolean) => {
-    setLoading(true)
-    setError('')
-    try {
-      const result = await request<CompanyMember[]>('/company/members')
-      if (isActive()) setMembers(result)
-    } catch (reason) {
-      if (isActive()) setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar os membros da empresa.')
-    } finally {
-      if (isActive()) setLoading(false)
-    }
-  }, [request])
+  const { data: loadedMembers, error: loadError, loading, refresh } = useApiResource<CompanyMember[]>(
+    request,
+    '/company/members',
+    session?.companyId,
+    'Não foi possível carregar os membros da empresa.',
+  )
+  const members = loadedMembers ?? []
+  const error = actionError || loadError
 
-  useEffect(() => {
-    let active = true
-    setMembers([])
-    void loadMembers(() => active)
-    return () => { active = false }
-  }, [loadMembers, reload, session?.companyId])
+  function retryLoad() {
+    setActionError('')
+    refresh()
+  }
 
   async function changeRole(role: CompanyRole) {
     if (!roleMember) return
     setBusy(true)
-    setError('')
+    setActionError('')
     try {
       const payload: CompanyMemberRoleRequest = { role }
       await request<CompanyMember>(`/company/members/${roleMember.membershipId}/role`, { method: 'PUT', body: jsonBody(payload) })
@@ -56,9 +48,9 @@ export function MembersPage() {
         return
       }
       setNotice(`Acesso de ${roleMember.firstName} atualizado para ${roleLabels[role]}.`)
-      setReload((value) => value + 1)
+      retryLoad()
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Não foi possível atualizar o papel do membro.')
+      setActionError(reason instanceof ApiError ? reason.message : 'Não foi possível atualizar o papel do membro.')
       setRoleMember(null)
     } finally {
       setBusy(false)
@@ -68,7 +60,7 @@ export function MembersPage() {
   async function updateMembership() {
     if (!statusMember) return
     setBusy(true)
-    setError('')
+    setActionError('')
     try {
       if (statusMember.active) {
         await request<void>(`/company/members/${statusMember.membershipId}`, { method: 'DELETE' })
@@ -80,9 +72,9 @@ export function MembersPage() {
         setNotice(`Acesso de ${statusMember.firstName} restaurado.`)
       }
       setStatusMember(null)
-      setReload((value) => value + 1)
+      retryLoad()
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : reason instanceof Error ? reason.message : 'Não foi possível atualizar o acesso do membro.')
+      setActionError(reason instanceof ApiError ? reason.message : reason instanceof Error ? reason.message : 'Não foi possível atualizar o acesso do membro.')
       setStatusMember(null)
     } finally {
       setBusy(false)
@@ -100,11 +92,11 @@ export function MembersPage() {
     </header>
 
     {notice && <div className={styles.notice} role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">×</button></div>}
-    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => setReload((value) => value + 1)}>Atualizar lista</button></div>}
+    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => retryLoad()}>Atualizar lista</button></div>}
 
     <section className="data-card" aria-labelledby="members-list-title">
-      <div className={`data-card-header ${styles.cardHeader}`}><div><h2 id="members-list-title">Pessoas com acesso</h2><p>{loading ? 'Carregando…' : `${visibleMembers.length} ${visibleMembers.length === 1 ? 'membro' : 'membros'}`}</p></div><div className={styles.controls}><label>Situação<ThemedSelect className={styles.filterSelect} label="Situação" value={status} onChange={(value) => setStatus(value as MemberStatus)} options={[{ value: 'active', label: 'Ativos' }, { value: 'inactive', label: 'Inativos' }, { value: 'all', label: 'Todos' }]} /></label><button className="button-secondary" type="button" disabled={loading} onClick={() => setReload((value) => value + 1)}>Atualizar</button></div></div>
-      {loading ? <div className={styles.state} role="status">Carregando membros…</div> : error ? <div className={styles.state}><h3>Não foi possível carregar os membros</h3><p>Verifique sua conexão e tente novamente.</p><button className="button-secondary" type="button" onClick={() => setReload((value) => value + 1)}>Tentar novamente</button></div> : visibleMembers.length ? <>
+      <div className={`data-card-header ${styles.cardHeader}`}><div><h2 id="members-list-title">Pessoas com acesso</h2><p>{loading ? 'Carregando…' : `${visibleMembers.length} ${visibleMembers.length === 1 ? 'membro' : 'membros'}`}</p></div><div className={styles.controls}><label>Situação<ThemedSelect className={styles.filterSelect} label="Situação" value={status} onChange={(value) => setStatus(value as MemberStatus)} options={[{ value: 'active', label: 'Ativos' }, { value: 'inactive', label: 'Inativos' }, { value: 'all', label: 'Todos' }]} /></label><button className="button-secondary" type="button" disabled={loading} onClick={() => retryLoad()}>Atualizar</button></div></div>
+      {loading ? <div className={styles.state} role="status">Carregando membros…</div> : error ? <div className={styles.state}><h3>Não foi possível carregar os membros</h3><p>Verifique sua conexão e tente novamente.</p><button className="button-secondary" type="button" onClick={() => retryLoad()}>Tentar novamente</button></div> : visibleMembers.length ? <>
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Membro</th><th>Login</th><th>Papel</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead><tbody>
           {visibleMembers.map((member) => <tr key={member.membershipId}><td><div className={styles.identity}><strong>{member.firstName} {member.lastName}</strong><span>{member.email}</span></div></td><td>{member.login || '—'}</td><td>{roleLabels[member.role]}</td><td><span className={`${styles.status} ${member.active ? styles.active : styles.inactive}`}>{member.active ? 'Ativo' : 'Inativo'}</span></td><td><MemberActions member={member} soleOwner={isSoleActiveOwner(member)} onChangeRole={() => setRoleMember(member)} onChangeStatus={() => setStatusMember(member)} /></td></tr>)}
         </tbody></table></div>
@@ -112,11 +104,11 @@ export function MembersPage() {
       </> : <div className={styles.state}><span className={styles.emptyIcon} aria-hidden="true">♙</span><h3>{status === 'inactive' ? 'Nenhum membro inativo' : 'Nenhum membro encontrado'}</h3><p>{status === 'inactive' ? 'Membros desativados aparecerão aqui.' : 'Crie um novo usuário ou adicione uma conta existente para compartilhar o acesso à empresa.'}</p>{status !== 'inactive' && <button className="button-secondary" type="button" onClick={() => setDialogMode('create')}>Criar primeiro usuário</button>}</div>}
     </section>
 
-    {dialogMode && <MemberForm mode={dialogMode} onClose={() => setDialogMode(null)} onSaved={(name) => startTransition(() => { setDialogMode(null); setNotice(`${name} agora tem acesso à empresa.`); setStatus('active'); setReload((value) => value + 1) })} />}
+    {dialogMode && <MemberForm mode={dialogMode} onClose={() => setDialogMode(null)} onSaved={(name) => startTransition(() => { setDialogMode(null); setNotice(`${name} agora tem acesso à empresa.`); setStatus('active'); retryLoad() })} />}
 
     {roleMember && <RoleDialog member={roleMember} busy={busy} onClose={() => setRoleMember(null)} onSave={(role) => void changeRole(role)} />}
 
-    {statusMember && <Dialog labelledBy="member-status-title" describedBy="member-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!busy} closeOnEscape={!busy} onClose={() => setStatusMember(null)}><DialogConfirmationIcon>{statusMember.active ? '!' : '✓'}</DialogConfirmationIcon><h2 id="member-status-title">{statusMember.active ? 'Remover acesso à empresa?' : 'Reativar acesso à empresa?'}</h2><p id="member-status-description"><strong>{statusMember.firstName} {statusMember.lastName}</strong> {statusMember.active ? 'perderá acesso aos dados desta empresa. A conta continuará existindo.' : 'voltará a acessar os dados desta empresa com o papel de ' + roleLabels[statusMember.role] + '.'}</p><DialogFooter><button className="button-secondary" type="button" disabled={busy} onClick={() => setStatusMember(null)}>Cancelar</button><button className={`button-primary ${statusMember.active ? 'button-danger' : ''}`} type="button" disabled={busy || (!statusMember.active && !statusMember.login)} onClick={() => void updateMembership()}>{busy ? 'Salvando…' : statusMember.active ? 'Remover acesso' : 'Reativar acesso'}</button></DialogFooter></Dialog>}
+    {statusMember && <Dialog labelledBy="member-status-title" describedBy="member-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!busy} closeOnEscape={!busy} onClose={() => setStatusMember(null)}><DialogConfirmationIcon>{statusMember.active ? '!' : '✓'}</DialogConfirmationIcon><h2 id="member-status-title">{statusMember.active ? 'Remover acesso à empresa?' : 'Reativar acesso à empresa?'}</h2><p id="member-status-description"><strong>{statusMember.firstName} {statusMember.lastName}</strong> {statusMember.active ? 'perderá acesso aos dados desta empresa. A conta continuará existindo.' : 'voltará a acessar os dados desta empresa com o papel de ' + roleLabels[statusMember.role] + '.'}</p><DialogFooter><button className="button-secondary" type="button" disabled={busy} onClick={() => setStatusMember(null)}>Cancelar</button><button className={`button-primary ${statusMember.active ? 'button-danger' : ''}`} type="button" aria-busy={busy || undefined} disabled={busy || (!statusMember.active && !statusMember.login)} onClick={() => void updateMembership()}>{busy ? 'Salvando…' : statusMember.active ? 'Remover acesso' : 'Reativar acesso'}</button></DialogFooter></Dialog>}
   </section>
 }
 
@@ -169,8 +161,8 @@ function MemberForm({ mode, onClose, onSaved }: { mode: Exclude<DialogMode, null
     <DialogHeader><div><span className="eyebrow">ACESSO À EMPRESA</span><h2 id="member-form-title">{isNew ? 'Criar usuário' : 'Adicionar conta existente'}</h2><p>{isNew ? 'Crie a conta e defina o acesso inicial para esta empresa.' : 'Informe o login de uma conta já existente no sistema.'}</p></div><button className="icon-button" type="button" aria-label="Fechar formulário" disabled={saving} onClick={onClose}>×</button></DialogHeader>
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
       {error && <div className="form-alert" role="alert">{error}</div>}
-      {isNew ? <div className={styles.formGrid}><label>Nome<input autoFocus required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label><label className={styles.wide}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label><label><span>Telefone <span className={styles.optional}>opcional</span></span><input type="tel" maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label><label>Login<input required maxLength={50} autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /></label><label className={styles.wide}>Senha inicial<input type="password" required minLength={12} maxLength={72} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /><small className={styles.hint}>Use de 12 a 72 caracteres. Compartilhe a senha inicial com a pessoa por um canal seguro.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div> : <div className={styles.formGrid}><label className={styles.wide}>Login da conta<input autoFocus required autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /><small className={styles.hint}>Se a conta não existir, a API retornará um aviso.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div>}
-      <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : isNew ? 'Criar usuário' : 'Adicionar à empresa'}</button></DialogFooter>
+      {isNew ? <div className={styles.formGrid}><label>Nome<input required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label><label className={styles.wide}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label><label><span>Telefone <span className={styles.optional}>opcional</span></span><input type="tel" maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label><label>Login<input required maxLength={50} autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /></label><label className={styles.wide}>Senha inicial<input type="password" required minLength={12} maxLength={72} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /><small className={styles.hint}>Use de 12 a 72 caracteres. Compartilhe a senha inicial com a pessoa por um canal seguro.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div> : <div className={styles.formGrid}><label className={styles.wide}>Login da conta<input required autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /><small className={styles.hint}>Se a conta não existir, a API retornará um aviso.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div>}
+      <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" aria-busy={saving || undefined} disabled={saving}>{saving ? 'Salvando…' : isNew ? 'Criar usuário' : 'Adicionar à empresa'}</button></DialogFooter>
     </form>
   </Dialog>
 }
