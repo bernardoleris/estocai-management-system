@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../api/http'
 import type { AnalyticsChart, AnalyticsPeriod, ProductWithoutSales, TopProductAnalytics } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
+import { formatCurrency, formatInteger } from '../../shared/formatters'
 import './analytics.css'
 
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const integer = new Intl.NumberFormat('pt-BR')
 const periods: Array<{ value: AnalyticsPeriod; label: string }> = [
   { value: 'LAST_7_DAYS', label: 'Últimos 7 dias' },
   { value: 'LAST_30_DAYS', label: 'Últimos 30 dias' },
@@ -38,7 +37,7 @@ function ChartCard({ title, description, chart, kind, loading, monthly }: { titl
   const step = Math.max(1, Math.ceil(points / 6))
   const chartWidth = monthly ? Math.max(points * 56, 336) : Math.max(points * 30, 300)
   const columnWidth = chartWidth / Math.max(points, 1)
-  const value = kind === 'revenue' ? (amount: number) => money.format(amount) : (amount: number) => `${integer.format(amount)} ${amount === 1 ? 'venda' : 'vendas'}`
+  const value = kind === 'revenue' ? (amount: number) => formatCurrency.format(amount) : (amount: number) => `${formatInteger.format(amount)} ${amount === 1 ? 'venda' : 'vendas'}`
 
   return <article className="data-card analytics-chart-card">
     <div className="data-card-header"><div><h2>{title}</h2><p>{description}</p></div><span className={`analytics-legend analytics-legend-${kind}`}><i /> {kind === 'sales' ? 'Vendas concluídas' : 'Faturamento'}</span></div>
@@ -73,7 +72,7 @@ function RankedBars({ title, description, items, kind, loading }: { title: strin
     <div className="data-card-header"><div><h2>{title}</h2><p>{description}</p></div></div>
     {loading ? <div className="analytics-empty-list">Carregando dados…</div> : items.length ? <ol className="analytics-ranking-list">{items.map((item, index) => <li key={item.id}>
       <span className="analytics-rank">{String(index + 1).padStart(2, '0')}</span>
-      <div className="analytics-ranking-main"><div className="analytics-ranking-label"><strong title={item.label}>{item.label}</strong><span>{integer.format(item.value)} {kind === 'product' ? 'un.' : item.value === 1 ? 'venda' : 'vendas'}</span></div><div className="analytics-track"><i className={`analytics-track-fill analytics-track-${kind}`} style={{ width: `${max ? item.value / max * 100 : 0}%` }} /></div></div>
+      <div className="analytics-ranking-main"><div className="analytics-ranking-label"><strong title={item.label}>{item.label}</strong><span>{formatInteger.format(item.value)} {kind === 'product' ? 'un.' : item.value === 1 ? 'venda' : 'vendas'}</span></div><div className="analytics-track"><i className={`analytics-track-fill analytics-track-${kind}`} style={{ width: `${max ? item.value / max * 100 : 0}%` }} /></div></div>
     </li>)}</ol> : <div className="analytics-empty-list">Sem dados para este período.</div>}
   </article>
 }
@@ -86,37 +85,48 @@ export function AnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [generatingReport, setGeneratingReport] = useState(false)
   const [reportError, setReportError] = useState('')
-  const requestId = useRef(0)
-
-  const load = useCallback(async () => {
-    const currentRequest = ++requestId.current
+  const [reload, setReload] = useState(0)
+  const refresh = useCallback(() => {
     setLoading(true)
     setError('')
-    const query = `period=${encodeURIComponent(period)}`
-    try {
-      const [sales, revenue, payments, topProducts, productsWithoutSales] = await Promise.all([
-        request<AnalyticsChart>(`/analytics/sales-over-time?${query}`),
-        request<AnalyticsChart>(`/analytics/revenue-over-time?${query}`),
-        request<AnalyticsChart>(`/analytics/payment-methods?${query}`),
-        request<TopProductAnalytics[]>(`/analytics/top-products?${query}&limit=5`),
-        request<ProductWithoutSales[]>(`/analytics/products-without-sales?${query}`),
-      ])
-      if (currentRequest === requestId.current) setData({ sales, revenue, payments, topProducts, productsWithoutSales })
-    } catch (reason) {
-      if (currentRequest === requestId.current) {
-        setData(emptyData)
-        setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar as análises da empresa.')
-      }
-    } finally {
-      if (currentRequest === requestId.current) setLoading(false)
-    }
-  }, [period, request])
+    setReload((current) => current + 1)
+  }, [])
 
   useEffect(() => {
+    let active = true
+    const query = `period=${encodeURIComponent(period)}`
+    const load = async () => {
+      try {
+        const [sales, revenue, payments, topProducts, productsWithoutSales] = await Promise.all([
+          request<AnalyticsChart>(`/analytics/sales-over-time?${query}`),
+          request<AnalyticsChart>(`/analytics/revenue-over-time?${query}`),
+          request<AnalyticsChart>(`/analytics/payment-methods?${query}`),
+          request<TopProductAnalytics[]>(`/analytics/top-products?${query}&limit=5`),
+          request<ProductWithoutSales[]>(`/analytics/products-without-sales?${query}`),
+        ])
+        if (!active) return
+        setData({ sales, revenue, payments, topProducts, productsWithoutSales })
+        setError('')
+      } catch (reason) {
+        if (!active) return
+        setData(emptyData)
+        setError(reason instanceof ApiError ? reason.message : 'Não foi possível carregar as análises da empresa.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
     void load()
-    window.addEventListener('estocai:sale-created', load)
-    return () => { requestId.current += 1; window.removeEventListener('estocai:sale-created', load) }
-  }, [load])
+    window.addEventListener('estocai:sale-created', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('estocai:sale-created', refresh)
+    }
+  }, [period, reload, request, refresh])
+  function changePeriod(value: string) {
+    setLoading(true)
+    setError('')
+    setPeriod(value as AnalyticsPeriod)
+  }
 
   const completedSales = data.sales.data.reduce((sum, value) => sum + Number(value || 0), 0)
   const revenue = data.revenue.data.reduce((sum, value) => sum + Number(value || 0), 0)
@@ -138,14 +148,14 @@ export function AnalyticsPage() {
   }
 
   return <section className="page-section analytics-page">
-    <header className="page-heading analytics-heading"><div><span className="eyebrow">DESEMPENHO DO NEGÓCIO</span><h1>Análises</h1><p>Acompanhe vendas, faturamento e produtos da sua empresa.</p></div><div className="analytics-controls"><span className="analytics-period-label">Período</span><ThemedSelect label="Período" value={period} options={periods} onChange={(value) => setPeriod(value as AnalyticsPeriod)} /><button className="button-secondary refresh-button" type="button" onClick={() => void load()} disabled={loading}><span aria-hidden="true">↻</span> Atualizar</button><button className="button-primary analytics-report-button" type="button" onClick={() => void downloadReport()} disabled={loading || generatingReport || Boolean(error)}><span aria-hidden="true">↓</span>{generatingReport ? 'Gerando PDF…' : 'Gerar relatório'}</button></div></header>
-    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => void load()}>Tentar novamente</button></div>}
+    <header className="page-heading analytics-heading"><div><span className="eyebrow">DESEMPENHO DO NEGÓCIO</span><h1>Análises</h1><p>Acompanhe vendas, faturamento e produtos da sua empresa.</p></div><div className="analytics-controls"><span className="analytics-period-label">Período</span><ThemedSelect label="Período" value={period} options={periods} onChange={changePeriod} /><button className="button-secondary refresh-button" type="button" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> Atualizar</button><button className="button-primary analytics-report-button" type="button" onClick={() => void downloadReport()} disabled={loading || generatingReport || Boolean(error)}><span aria-hidden="true">↓</span>{generatingReport ? 'Gerando PDF…' : 'Gerar relatório'}</button></div></header>
+    {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={refresh}>Tentar novamente</button></div>}
     {reportError && <div className="form-alert page-alert" role="alert">{reportError}<button type="button" onClick={() => setReportError('')}>Fechar</button></div>}
     <div className="analytics-kpis" aria-busy={loading}>
-      <article className="metric-card"><span className="metric-icon metric-icon-green" aria-hidden="true">↗</span><span className="metric-label">Vendas concluídas</span><strong>{loading ? '—' : integer.format(completedSales)}</strong><small>No período selecionado</small></article>
-      <article className="metric-card"><span className="metric-icon metric-icon-orange" aria-hidden="true">R$</span><span className="metric-label">Faturamento</span><strong>{loading ? '—' : money.format(revenue)}</strong><small>Vendas concluídas no período</small></article>
-      <article className="metric-card"><span className="metric-icon metric-icon-purple" aria-hidden="true">◉</span><span className="metric-label">Ticket médio</span><strong>{loading ? '—' : money.format(averageTicket)}</strong><small>Faturamento ÷ vendas concluídas</small></article>
-      <article className="metric-card"><span className="metric-icon metric-icon-orange" aria-hidden="true">!</span><span className="metric-label">Produtos sem venda</span><strong>{loading ? '—' : integer.format(data.productsWithoutSales.length)}</strong><small>Ativos sem venda no período</small></article>
+      <article className="metric-card"><span className="metric-icon metric-icon-green" aria-hidden="true">↗</span><span className="metric-label">Vendas concluídas</span><strong>{loading ? '—' : formatInteger.format(completedSales)}</strong><small>No período selecionado</small></article>
+      <article className="metric-card"><span className="metric-icon metric-icon-orange" aria-hidden="true">R$</span><span className="metric-label">Faturamento</span><strong>{loading ? '—' : formatCurrency.format(revenue)}</strong><small>Vendas concluídas no período</small></article>
+      <article className="metric-card"><span className="metric-icon metric-icon-purple" aria-hidden="true">◉</span><span className="metric-label">Ticket médio</span><strong>{loading ? '—' : formatCurrency.format(averageTicket)}</strong><small>Faturamento ÷ vendas concluídas</small></article>
+      <article className="metric-card"><span className="metric-icon metric-icon-orange" aria-hidden="true">!</span><span className="metric-label">Produtos sem venda</span><strong>{loading ? '—' : formatInteger.format(data.productsWithoutSales.length)}</strong><small>Ativos sem venda no período</small></article>
     </div>
     {loading && <p className="analytics-loading" role="status">Carregando análises…</p>}
     <div className="analytics-chart-grid" aria-busy={loading}>
@@ -157,8 +167,11 @@ export function AnalyticsPage() {
       <RankedBars title="Vendas por forma de pagamento" description="Vendas concluídas por meio de pagamento" kind="payment" loading={loading} items={data.payments.labels.map((label, index) => ({ id: index, label, value: Number(data.payments.data[index]) || 0 })).filter((item) => item.value > 0).sort((first, second) => second.value - first.value)} />
     </div>
     <article className="data-card analytics-unsold-card">
-      <div className="data-card-header"><div><h2>Produtos sem venda no período</h2><p>Produtos ativos que não tiveram venda concluída no intervalo selecionado</p></div><span className="analytics-count">{loading ? '—' : `${integer.format(data.productsWithoutSales.length)} produtos`}</span></div>
-      {loading ? <div className="table-state" role="status">Carregando produtos…</div> : data.productsWithoutSales.length ? <div className="table-scroll"><table className="data-table analytics-table"><thead><tr><th>Produto</th><th>Estoque atual</th><th>Última venda</th></tr></thead><tbody>{data.productsWithoutSales.map((product) => <tr key={product.productId}><td><strong>{product.productName}</strong></td><td>{integer.format(product.quantity)} un.</td><td>{product.daysSinceLastSale === null ? <span className="analytics-never-sold">Nunca vendido</span> : product.daysSinceLastSale === 0 ? 'Hoje' : `Há ${integer.format(product.daysSinceLastSale)} dias`}</td></tr>)}</tbody></table></div> : <div className="table-state empty-state"><h3>Todos os produtos tiveram venda</h3><p>Nenhum produto ativo ficou sem venda concluída neste período.</p></div>}
+      <div className="data-card-header"><div><h2>Produtos sem venda no período</h2><p>Produtos ativos que não tiveram venda concluída no intervalo selecionado</p></div><span className="analytics-count">{loading ? '—' : `${formatInteger.format(data.productsWithoutSales.length)} produtos`}</span></div>
+      {loading ? <div className="table-state" role="status">Carregando produtos…</div> : data.productsWithoutSales.length ? <>
+        <div className="table-scroll"><table className="data-table analytics-table"><thead><tr><th>Produto</th><th>Estoque atual</th><th>Última venda</th></tr></thead><tbody>{data.productsWithoutSales.map((product) => <tr key={product.productId}><td><strong>{product.productName}</strong></td><td>{formatInteger.format(product.quantity)} un.</td><td>{product.daysSinceLastSale === null ? <span className="analytics-never-sold">Nunca vendido</span> : product.daysSinceLastSale === 0 ? 'Hoje' : `Há ${formatInteger.format(product.daysSinceLastSale)} dias`}</td></tr>)}</tbody></table></div>
+        <ul className="analytics-unsold-list" aria-label="Produtos sem venda no período">{data.productsWithoutSales.map((product) => <li key={product.productId}><strong>{product.productName}</strong><dl><div><dt>Estoque atual</dt><dd>{formatInteger.format(product.quantity)} un.</dd></div><div><dt>Última venda</dt><dd>{product.daysSinceLastSale === null ? <span className="analytics-never-sold">Nunca vendido</span> : product.daysSinceLastSale === 0 ? 'Hoje' : `Há ${formatInteger.format(product.daysSinceLastSale)} dias`}</dd></div></dl></li>)}</ul>
+      </> : <div className="table-state empty-state"><h3>Todos os produtos tiveram venda</h3><p>Nenhum produto ativo ficou sem venda concluída neste período.</p></div>}
     </article>
   </section>
 }
