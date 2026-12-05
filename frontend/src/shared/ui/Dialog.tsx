@@ -1,4 +1,4 @@
-import { startTransition, ViewTransition, useCallback, useEffect, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { startTransition, ViewTransition, useCallback, useEffect, useRef, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import styles from './Dialog.module.css'
 
 type DialogRole = 'dialog' | 'alertdialog'
@@ -36,6 +36,25 @@ export function Dialog({
   closeOnEscape = true,
 }: DialogProps) {
   const requestClose = useCallback(() => startTransition(() => onClose()), [onClose])
+  const panelRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const panel = panelRef.current
+    if (!panel) return
+    const canUseVirtualKeyboard = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const initialTarget = canUseVirtualKeyboard
+      ? panel.querySelector<HTMLElement>('.movement-product-select')
+        ?? panel.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled)')
+        ?? panel.querySelector<HTMLElement>('.themed-select-trigger:not(:disabled)')
+        ?? panel.querySelector<HTMLElement>('select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href]')
+      : panel
+    ;(initialTarget ?? panel).focus()
+
+    return () => {
+      if (previouslyFocused?.isConnected) window.requestAnimationFrame(() => previouslyFocused.focus())
+    }
+  }, [])
 
   useEffect(() => {
     if (!closeOnEscape) return
@@ -64,16 +83,39 @@ export function Dialog({
     requestClose()
   }
 
+  function containTabFocus(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Tab') return
+    const panel = panelRef.current
+    if (!panel) return
+    const focusable = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && element.getAttribute('aria-hidden') !== 'true')
+    if (!focusable.length) { event.preventDefault(); panel.focus(); return }
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+    if (event.shiftKey && (active === first || active === panel)) {
+      event.preventDefault()
+      event.stopPropagation()
+      last.focus()
+    } else if (!event.shiftKey && (active === last || active === panel)) {
+      event.preventDefault()
+      event.stopPropagation()
+      first.focus()
+    }
+  }
+
   return (
     <ViewTransition default="none" exit="dialog-exit">
       <div className={styles.backdrop} onMouseDown={handleBackdropMouseDown} onClickCapture={handleCloseClickCapture}>
         <section
+          ref={panelRef}
           className={cx(styles.panel, styles[variant], className)}
+          tabIndex={-1}
           role={role}
           aria-modal="true"
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           onMouseDown={(event) => event.stopPropagation()}
+          onKeyDown={containTabFocus}
         >
           {children}
         </section>

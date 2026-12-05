@@ -1,4 +1,4 @@
-﻿/* Shared surfaces and controls read from the active theme tokens. */
+/* Shared surfaces and controls read from the active theme tokens. */
 .notification-button > svg {
   width: 19px;
   height: 19px;
@@ -15,11 +15,17 @@ textarea {
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
+html,
 body,
 .app-frame,
 .main-area {
   background-color: var(--page);
   color: var(--ink);
+}
+
+body {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
 }
 
 :root[data-theme='dark'] :is(
@@ -79,16 +85,16 @@ body,
   color: var(--muted);
 }
 
-:root[data-theme='dark'] :is([class*='card'], [class*='Card']):not([class*='status']) {
+:root[data-theme='dark'] :is(.data-card, .metric-card, .profile-menu, .notification-popover) {
   border-color: var(--line);
   background-color: var(--paper);
 }
 
-:root[data-theme='dark'] :is([class*='card'], [class*='Card']):not([class*='status']) :is(h1, h2, h3, strong, label) {
+:root[data-theme='dark'] :is(.data-card, .metric-card, .profile-menu, .notification-popover) :is(h1, h2, h3, strong, label) {
   color: var(--ink);
 }
 
-:root[data-theme='dark'] :is([class*='card'], [class*='Card']):not([class*='status']) :is(p, small) {
+:root[data-theme='dark'] :is(.data-card, .metric-card, .profile-menu, .notification-popover) :is(p, small) {
   color: var(--muted);
 }
 
@@ -538,13 +544,33 @@ html[data-contrast='high'] :is(
   .page-heading p,
   .data-card-header p,
   .pagination,
-  [class*='state'] p
+  .table-state p,
+  .operations-state p,
+  .products-state p,
+  .notification-popover p,
+  .notification-popover small,
+  .recent-copy small
 ) {
   color: var(--ink);
 }
 
-html[data-contrast='high'] :is([class*='card'], [class*='Card']) :is(p, small, label, legend) {
-  color: var(--ink);
+:root :is(
+  .story-copy > p,
+  .login-heading > p,
+  .login-help p,
+  .preview-window-top small,
+  .preview-total > span,
+  .preview-total small,
+  .preview-sale small,
+  .login-story-foot,
+  .login-panel-foot
+) {
+  color: var(--muted);
+}
+
+:root :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 html[data-reduced-motion='true'] *,

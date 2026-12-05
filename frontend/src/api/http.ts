@@ -88,7 +88,7 @@ export async function apiStream(path: string, options: RequestOptions = {}): Pro
   try {
     return await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
   } catch {
-    throw new ApiError('NÃ£o foi possÃ­vel conectar ao servidor. Tente novamente.', 0)
+    throw new ApiError('Não foi possível conectar ao servidor. Tente novamente.', 0)
   }
 }
 
