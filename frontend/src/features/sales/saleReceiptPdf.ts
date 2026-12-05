@@ -1,9 +1,8 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { CompanyReceiptData, Sale } from '../../api/contracts'
-import { formatDocument } from '../../shared/formatters'
+import { formatCurrency, formatDocument } from '../../shared/formatters'
 
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const paymentLabels = { CASH: 'Dinheiro', PIX: 'Pix', CREDIT_CARD: 'Cartão de crédito', DEBIT_CARD: 'Cartão de débito' }
 const statusLabels = { PENDING: 'Pendente', COMPLETED: 'Concluída', CANCELED: 'Cancelada' }
 
@@ -87,9 +86,9 @@ export function downloadSaleReceiptPdf(sale: Sale, company: CompanyReceiptData) 
     body: sale.items.map((item) => [
       item.productName,
       String(item.quantity),
-      money.format(item.unitPrice),
-      money.format(item.discount ?? 0),
-      money.format(item.subtotal),
+      formatCurrency.format(item.unitPrice),
+      formatCurrency.format(item.discount ?? 0),
+      formatCurrency.format(item.subtotal),
     ]),
     theme: 'grid',
     styles: { font: 'helvetica', fontSize: 8, cellPadding: 3, textColor: [39, 52, 45], lineColor: [222, 230, 225], lineWidth: 0.2 },
@@ -115,10 +114,10 @@ export function downloadSaleReceiptPdf(sale: Sale, company: CompanyReceiptData) 
   document.setFont('helvetica', 'normal')
   document.setFontSize(9)
   document.text('Subtotal dos itens', totalsX, y)
-  document.text(money.format(itemSubtotal), valuesX, y, { align: 'right' })
+  document.text(formatCurrency.format(itemSubtotal), valuesX, y, { align: 'right' })
   y += 6
   document.text('Desconto na venda', totalsX, y)
-  document.text(`- ${money.format(sale.discount ?? 0)}`, valuesX, y, { align: 'right' })
+  document.text(`- ${formatCurrency.format(sale.discount ?? 0)}`, valuesX, y, { align: 'right' })
   y += 8
   document.setDrawColor(24, 134, 108)
   document.setLineWidth(0.5)
@@ -126,7 +125,7 @@ export function downloadSaleReceiptPdf(sale: Sale, company: CompanyReceiptData) 
   document.setFont('helvetica', 'bold')
   document.setFontSize(13)
   document.text('TOTAL', totalsX, y + 2)
-  document.text(money.format(sale.totalValue), valuesX, y + 2, { align: 'right' })
+  document.text(formatCurrency.format(sale.totalValue), valuesX, y + 2, { align: 'right' })
   y += 12
   document.setFont('helvetica', 'normal')
   document.setFontSize(9)

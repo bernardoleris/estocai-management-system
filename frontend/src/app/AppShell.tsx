@@ -1,4 +1,4 @@
-import { startTransition, ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
+import { memo, startTransition, ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/http'
 import type { AvailableCompany, Sale, StockNotification } from '../api/contracts'
@@ -77,11 +77,22 @@ function NavIcon({ name }: { name: NavIconName }) {
   </svg>
 }
 
+const GlobalOperationActions = memo(function GlobalOperationActions({ onNewSale, onNewMovement }: {
+  onNewSale: () => void
+  onNewMovement: () => void
+}) {
+  return <nav className="global-operation-actions" aria-label="Ações frequentes">
+    <button className="global-sale-button" type="button" onClick={onNewSale}><span aria-hidden="true">＋</span> Nova venda</button>
+    <button className="global-movement-action" type="button" onClick={onNewMovement}>Nova movimentação</button>
+  </nav>
+})
+
 export function AppShell({ children }: PropsWithChildren) {
   const { session, logout, loadCompanies, switchCompany, request, openStream } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [saleOpen, setSaleOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [saleToResume, setSaleToResume] = useState<Sale | null>(null)
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -100,10 +111,48 @@ export function AppShell({ children }: PropsWithChildren) {
   const [profileMenuClosing, setProfileMenuClosing] = useState(false)
   const notificationAnchorRef = useRef<HTMLDivElement>(null)
   const notificationButtonRef = useRef<HTMLButtonElement>(null)
+  const notificationPopoverRef = useRef<HTMLElement>(null)
+  const mobileNavToggleRef = useRef<HTMLButtonElement>(null)
   const profileAnchorRef = useRef<HTMLDivElement>(null)
   const notificationCloseTimeoutRef = useRef<number | null>(null)
   const profileMenuCloseTimeoutRef = useRef<number | null>(null)
   const alertHighlightTimeoutRef = useRef<number | null>(null)
+  const lastPathnameRef = useRef(location.pathname)
+  const locationRef = useRef(location)
+  const navigateRef = useRef(navigate)
+
+  useLayoutEffect(() => {
+    locationRef.current = location
+    navigateRef.current = navigate
+  }, [location, navigate])
+
+  const openNewSale = useCallback(() => setSaleOpen(true), [])
+  const openNewMovement = useCallback(() => {
+    const currentLocation = locationRef.current
+    const searchParams = new URLSearchParams(currentLocation.pathname === '/stock-movements' ? currentLocation.search : '')
+    searchParams.set('new', '1')
+    navigateRef.current(`/stock-movements?${searchParams.toString()}`)
+  }, [])
+
+  useEffect(() => {
+    if (lastPathnameRef.current === location.pathname) return
+    lastPathnameRef.current = location.pathname
+    if (mobileNavOpen && window.matchMedia('(max-width: 760px)').matches) {
+      window.requestAnimationFrame(() => document.getElementById('main-content')?.focus())
+    }
+    setMobileNavOpen(false)
+  }, [location.pathname, mobileNavOpen])
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMobileNavOpen(false)
+      window.requestAnimationFrame(() => mobileNavToggleRef.current?.focus())
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [mobileNavOpen])
 
   const openNotifications = useCallback(() => {
     if (notificationCloseTimeoutRef.current !== null) {
@@ -131,6 +180,25 @@ export function AppShell({ children }: PropsWithChildren) {
     if (notificationsOpen) closeNotifications()
     else openNotifications()
   }, [closeNotifications, notificationsOpen, openNotifications])
+
+  useLayoutEffect(() => {
+    if (!notificationsOpen || !window.matchMedia('(max-width: 760px)').matches) return
+
+    const updatePopoverPosition = () => {
+      const button = notificationButtonRef.current
+      const popover = notificationPopoverRef.current
+      if (!button || !popover) return
+      popover.style.setProperty('--notification-popover-top', `${Math.round(button.getBoundingClientRect().bottom + 8)}px`)
+    }
+
+    updatePopoverPosition()
+    window.addEventListener('resize', updatePopoverPosition)
+    window.addEventListener('scroll', updatePopoverPosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePopoverPosition)
+      window.removeEventListener('scroll', updatePopoverPosition, true)
+    }
+  }, [mobileNavOpen, notificationsOpen])
 
   const openProfileMenu = useCallback(() => {
     if (profileMenuCloseTimeoutRef.current !== null) window.clearTimeout(profileMenuCloseTimeoutRef.current)
@@ -328,14 +396,18 @@ export function AppShell({ children }: PropsWithChildren) {
 
   return (
     <div className="app-frame">
-      <aside className="sidebar">
+      <a className="skip-link" href="#main-content">{"Pular para o conte\u00fado"}</a>
+      <aside className={`sidebar${mobileNavOpen ? ' sidebar-navigation-open' : ''}`}>
         <NavLink className="brand" to="/" aria-label="Estocaí, início">
           <span className="brand-mark" aria-hidden="true">e</span><span>estocaí</span>
         </NavLink>
         <label className="company-switcher-label" htmlFor="company-switcher">Empresa ativa</label>
+        <button ref={mobileNavToggleRef} className="mobile-nav-toggle" type="button" aria-label={mobileNavOpen ? 'Fechar navega\u00e7\u00e3o' : 'Abrir navega\u00e7\u00e3o'} aria-expanded={mobileNavOpen} aria-controls="sidebar-navigation" onClick={() => setMobileNavOpen((open) => !open)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={mobileNavOpen ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'} /></svg>
+        </button>
         <ThemedSelect id="company-switcher" className="company-switcher" label="Empresa ativa" value={String(session?.companyId ?? '')} disabled={switching || companies.length < 2} onChange={(value) => void onCompanyChange(Number(value))} options={companies.length === 0 ? [{ value: String(session?.companyId ?? ''), label: session?.companyName ?? '' }] : companyOptions} />
         {companyError && <p className="switch-error" role="alert">{companyError}</p>}
-        <nav className="sidebar-navigation" aria-label="Navegação principal">
+        <nav id="sidebar-navigation" className="sidebar-navigation" aria-label="Navegação principal">
           <div className="nav-group">
             <div className="nav-caption">OPERAÇÃO</div>
             {session?.role !== 'OPERATOR' && <NavLink className="nav-link" to="/overview"><NavIcon name="overview" /> Visão geral</NavLink>}
@@ -365,7 +437,7 @@ export function AppShell({ children }: PropsWithChildren) {
               </svg>
               {unreadAlerts > 0 && <i aria-label={`${unreadAlerts} alertas não lidos`} />}
             </button>
-            {(notificationsOpen || notificationsClosing) && <section id="notification-popover" className={`notification-popover${notificationsClosing ? ' notification-popover-closing' : ''}`} aria-label="Central de alertas" aria-live="polite" aria-hidden={notificationsClosing}>
+            {(notificationsOpen || notificationsClosing) && <section ref={notificationPopoverRef} id="notification-popover" className={`notification-popover${notificationsClosing ? ' notification-popover-closing' : ''}`} aria-label="Central de alertas" aria-live="polite" aria-hidden={notificationsClosing}>
               <div className="notification-popover-header">
                 <strong>Alertas de estoque</strong>
                 <button className="icon-button" aria-label="Fechar alertas" onClick={() => closeNotifications(true)}>×</button>
@@ -411,10 +483,10 @@ export function AppShell({ children }: PropsWithChildren) {
             </section>}
           </div>
         </header>
-        <div className="page-content"><ViewTransition default="none" update="page-change"><div className="route-view">{children}</div></ViewTransition></div>
+        <div className="page-content" id="main-content" tabIndex={-1}><ViewTransition default="none" update="page-change"><div className="route-view">{children}</div></ViewTransition></div>
       </main>
-      <button className="global-sale-button" type="button" onClick={() => setSaleOpen(true)}><span aria-hidden="true">＋</span> Nova venda</button>
-      <NewSaleDialog open={saleOpen} saleToResume={saleToResume} onClose={() => startTransition(() => { setSaleOpen(false); setSaleToResume(null) })} onCompleted={() => { startTransition(() => { setSaleOpen(false); setSaleToResume(null) }); window.dispatchEvent(new Event('estocai:sale-created')); if (location.pathname !== '/sales') navigate('/sales') }} />
+      <GlobalOperationActions onNewSale={openNewSale} onNewMovement={openNewMovement} />
+      {saleOpen && <NewSaleDialog saleToResume={saleToResume} onClose={() => startTransition(() => { setSaleOpen(false); setSaleToResume(null) })} onCompleted={() => { startTransition(() => { setSaleOpen(false); setSaleToResume(null) }); window.dispatchEvent(new Event('estocai:sale-created')); if (location.pathname !== '/sales') navigate('/sales') }} />}
       {logoutConfirmOpen && <Dialog labelledBy="logout-confirm-title" describedBy="logout-confirm-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!loggingOut} closeOnEscape={!loggingOut} onClose={() => setLogoutConfirmOpen(false)}>
         <DialogConfirmationIcon>↪</DialogConfirmationIcon>
         <h2 id="logout-confirm-title">Sair da conta?</h2>

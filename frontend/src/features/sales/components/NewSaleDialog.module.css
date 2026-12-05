@@ -1,7 +1,7 @@
 .featureScope :global(.product-search label) {
   margin: 0 0 7px;
   color: #435047;
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 650;
 }
 
@@ -28,7 +28,7 @@
 
 .featureScope :global(.dialog-kicker) {
   color: #c04c1d;
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 750;
   letter-spacing: .12em;
 }
@@ -42,8 +42,8 @@
 
 .featureScope :global(.dialog-header p) {
   margin: 0;
-  color: #7c8781;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.close-dialog) {
@@ -74,7 +74,7 @@
 }
 
 .featureScope :global(.search-field>span) {
-  color: #89958e;
+  color: var(--muted);
   font-size: 19px;
 }
 
@@ -83,11 +83,11 @@
   border: 0;
   outline: none;
   color: #27332d;
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.search-field input::placeholder) {
-  color: #a0a9a3;
+  color: var(--muted);
 }
 
 .featureScope :global(.product-results) {
@@ -121,7 +121,7 @@
   border-radius: 9px;
   background: #edf5f0;
   color: #32856c;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -135,7 +135,7 @@
 .featureScope :global(.product-result-info strong) {
   overflow: hidden;
   color: #354139;
-  font-size: 11px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -143,14 +143,14 @@
 .featureScope :global(.product-result-info small) {
   overflow: hidden;
   color: #8a958e;
-  font-size: 9px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .featureScope :global(.product-result-price) {
   color: var(--ink);
-  font-size: 10px;
+  font-size: var(--type-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -169,8 +169,8 @@
 .featureScope :global(.empty-products),
 .featureScope :global(.inline-loading) {
   padding: 28px 10px;
-  color: #89938d;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: var(--type-caption);
   text-align: center;
 }
 
@@ -190,12 +190,12 @@
 .featureScope :global(.cart-heading h3) {
   margin: 0;
   font-family: Manrope,sans-serif;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.cart-heading>span) {
-  color: #89938d;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.cart-lines) {
@@ -213,7 +213,7 @@
   gap: 4px;
   border: 1px dashed #dfe6e1;
   border-radius: 9px;
-  color: #818d85;
+  color: var(--muted);
 }
 
 .featureScope :global(.cart-empty>span) {
@@ -222,11 +222,11 @@
 }
 
 .featureScope :global(.cart-empty strong) {
-  font-size: 10px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.cart-empty small) {
-  font-size: 9px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.cart-line) {
@@ -247,14 +247,14 @@
 .featureScope :global(.cart-line-main strong) {
   overflow: hidden;
   color: #364139;
-  font-size: 10px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .featureScope :global(.cart-line-main small) {
-  color: #89938d;
-  font-size: 9px;
+  color: var(--muted);
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.quantity-control) {
@@ -271,19 +271,19 @@
   border: 0;
   background: transparent;
   color: #627068;
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.quantity-control span) {
   min-width: 17px;
   color: #47544c;
-  font-size: 10px;
+  font-size: var(--type-caption);
   text-align: center;
 }
 
 .featureScope :global(.line-total) {
   color: #364139;
-  font-size: 10px;
+  font-size: var(--type-caption);
   white-space: nowrap;
 }
 
@@ -299,7 +299,7 @@
   min-width: 0;
   gap: 5px;
   color: #647168;
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -313,7 +313,7 @@
   border-radius: 6px;
   background: white;
   color: #445149;
-  font-size: 9px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.sale-fields .sale-field-select) {
@@ -321,7 +321,7 @@
   min-height: 34px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 9px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.sale-fields select:focus),
@@ -341,8 +341,8 @@
 .featureScope :global(.sale-totals>div) {
   display: flex;
   justify-content: space-between;
-  color: #7a857e;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.sale-totals .grand-total) {
@@ -368,18 +368,20 @@
 
 .featureScope :global(.dialog-footer .button-primary),
 .featureScope :global(.dialog-footer .button-secondary) {
-  min-height: 39px;
+  min-height: 44px;
   padding: 0 16px;
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.dialog-footer .button-primary) {
-  background: var(--orange);
-  border-color: var(--orange);
+  background: var(--action);
+  border-color: var(--action);
+  color: #fff;
 }
 
 .featureScope :global(.dialog-footer .button-primary:hover) {
-  background: var(--orange-hover);
+  background: var(--action-hover);
+  border-color: var(--action-hover);
 }
 
 .featureScope :global(.confirm-card) {
@@ -400,7 +402,7 @@
 .featureScope :global(.confirm-card p) {
   margin: 0;
   color: #77827b;
-  font-size: 11px;
+  font-size: var(--type-caption);
   line-height: 1.6;
 }
 
@@ -412,14 +414,17 @@
 }
 
 .featureScope :global(.confirm-card .button-primary) {
-  background: var(--orange);
-  border-color: var(--orange);
-  font-size: 10px;
+  background: var(--action);
+  border-color: var(--action);
+  color: #fff;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.confirm-card .button-secondary) {
-  font-size: 10px;
+  font-size: var(--type-caption);
 }
+
+.featureScope :global(.confirm-card button) { min-height: 44px; }
 
 .featureScope :global(.sale-dialog) {
   width: 100%;
@@ -458,7 +463,7 @@
 }
 
 .featureScope :global(.dialog-header h2) {
-  font-size: 20px;
+  font-size: var(--type-title-small);
 }
 
 .featureScope :global(.dialog-footer) {
@@ -470,7 +475,7 @@
 }
 
 .featureScope :global(.dialog-header p) {
-  font-size: 10px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.sale-dialog) {
@@ -483,7 +488,7 @@
 }
 
 .featureScope :global(.dialog-kicker) {
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.dialog-header h2) {
@@ -491,7 +496,7 @@
 }
 
 .featureScope :global(.dialog-header p) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
   line-height: 1.5;
 }
 
@@ -515,7 +520,7 @@
 }
 
 .featureScope :global(.search-field input) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.product-results) {
@@ -540,15 +545,15 @@
 }
 
 .featureScope :global(.product-result-info strong) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.product-result-info small) {
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.product-result-price) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.add-product) {
@@ -559,7 +564,7 @@
 
 .featureScope :global(.empty-products),
 .featureScope :global(.inline-loading) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.cart-heading h3) {
@@ -567,7 +572,7 @@
 }
 
 .featureScope :global(.cart-heading > span) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.cart-lines) {
@@ -585,11 +590,11 @@
 }
 
 .featureScope :global(.cart-empty strong) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.cart-empty small) {
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.cart-line) {
@@ -602,11 +607,11 @@
 }
 
 .featureScope :global(.cart-line-main strong) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.cart-line-main small) {
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.quantity-control) {
@@ -621,11 +626,11 @@
 
 .featureScope :global(.quantity-control span) {
   min-width: 24px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.line-total) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.sale-fields) {
@@ -635,21 +640,21 @@
 
 .featureScope :global(.sale-fields label) {
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.sale-fields select),
 .featureScope :global(.sale-fields input) {
   height: 42px;
   padding: 0 11px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.sale-fields .sale-field-select) {
   height: 42px;
   min-height: 42px;
   padding: 0 11px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.sale-totals) {
@@ -658,7 +663,7 @@
 }
 
 .featureScope :global(.sale-totals > div) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.sale-totals .grand-total) {
@@ -678,7 +683,7 @@
 .featureScope :global(.dialog-footer .button-secondary) {
   min-height: 46px;
   padding: 0 18px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.confirm-card h3) {
@@ -686,14 +691,14 @@
 }
 
 .featureScope :global(.confirm-card p) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.confirm-card .button-primary),
 .featureScope :global(.confirm-card .button-secondary) {
   min-height: 42px;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 @media (max-width: 760px) {
@@ -711,7 +716,8 @@
     max-height: 220px;
   }
   .featureScope :global(.cart-lines) {
-    max-height: 190px;
+    max-height: none;
+    overflow: visible;
   }
   .featureScope :global(.dialog-footer) {
     padding: 14px 20px;
@@ -723,11 +729,11 @@
     padding: 18px 20px 16px;
   }
   .featureScope :global(.dialog-header h2) {
-    font-size: 24px;
+    font-size: var(--type-title-medium);
   }
   .featureScope :global(.dialog-header p) {
     max-width: 30ch;
-    font-size: 13px;
+    font-size: var(--type-utility);
   }
   .featureScope :global(.sale-entry-column),
 .featureScope :global(.sale-summary-column) {
@@ -744,13 +750,13 @@
 .featureScope :global(.dialog-footer .button-secondary) {
     flex: 1;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
 }
 
 .featureScope :global(.sale-entry-column),
 .featureScope :global(.sale-summary-column) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.sale-dialog .search-field) {
@@ -764,11 +770,11 @@
 .featureScope :global(.sale-dialog .product-result-info small),
 .featureScope :global(.sale-dialog .cart-line-main small),
 .featureScope :global(.sale-dialog .cart-empty small) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.sale-dialog .cart-line-main strong) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.product-results) {
@@ -794,7 +800,7 @@
   padding: 0 9px;
   background: #f1f5f2;
   color: #276b53;
-  font-size: 10px;
+  font-size: var(--type-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -823,13 +829,13 @@
 
 .featureScope :global(.product-selection-heading strong) {
   color: #344139;
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.product-selection-heading small),
 .featureScope :global(.selected-product-summary small) {
-  color: #758179;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: var(--type-caption);
 }
 
 .featureScope :global(.selected-product-summary) {
@@ -848,7 +854,7 @@
 .featureScope :global(.selected-product-summary > span strong) {
   overflow: hidden;
   color: #29372f;
-  font-size: 12px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -858,7 +864,7 @@
   flex: none;
   gap: 4px;
   color: #536158;
-  font-size: 10px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -871,7 +877,7 @@
   background: #fff;
   color: #29372f;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.add-to-cart-button) {
@@ -914,23 +920,150 @@
   }
 }
 
+/* A distinct two-part workbench: product search stays quiet, the live sale stays legible. */
+.featureScope :global(.sale-dialog) {
+  border-color: var(--line);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 24px 72px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.featureScope :global(.dialog-header) {
+  border-color: var(--line);
+  background: var(--surface-raised);
+}
+
+.featureScope :global(.dialog-kicker) { color: var(--action); font-size: var(--type-caption); }
+.featureScope :global(.dialog-header h2) { color: var(--ink); }
+.featureScope :global(.dialog-header p) { color: var(--muted); font-size: var(--type-body-small); }
+
+.featureScope :global(.sale-entry-column) {
+  border-color: var(--line);
+  background: var(--surface-muted);
+}
+
+.featureScope :global(.sale-summary-column) { background: var(--surface-raised); }
+.featureScope :global(.product-search label) { color: var(--ink); font-size: var(--type-utility); }
+
+.featureScope :global(.search-field) {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.featureScope :global(.search-field:focus-within) {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 22%, transparent);
+}
+
+.featureScope :global(.search-field input:focus-visible) { outline: 0; box-shadow: none; }
+
+.featureScope :global(.search-field input) { background: transparent; color: var(--ink); }
+.featureScope :global(.search-field input::placeholder) { color: var(--muted); opacity: 1; }
+.featureScope :global(.product-result) { min-height: 64px; border-color: var(--line); background: transparent; color: var(--ink); }
+.featureScope :global(.product-result:hover:not(:disabled)) { background: var(--surface-hover); }
+.featureScope :global(.product-result-selected) { background: var(--green-soft); box-shadow: inset 3px 0 var(--action); }
+.featureScope :global(.product-glyph) { background: var(--green-soft); color: var(--green); }
+.featureScope :global(.product-result-info strong),
+.featureScope :global(.cart-line-main strong),
+.featureScope :global(.line-total),
+.featureScope :global(.selected-product-summary > span strong),
+.featureScope :global(.product-selection-heading strong),
+.featureScope :global(.cart-heading h3) { color: var(--ink); }
+.featureScope :global(.product-result-info small),
+.featureScope :global(.cart-line-main small),
+.featureScope :global(.cart-heading > span),
+.featureScope :global(.product-selection-heading small),
+.featureScope :global(.selected-product-summary small) { color: var(--muted); }
+.featureScope :global(.product-result-price) { color: var(--ink); font-size: var(--type-body-small); }
+
+.featureScope :global(.add-product) {
+  min-width: 72px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--action);
+  font-size: var(--type-caption);
+}
+
+.featureScope :global(.product-selection) {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.featureScope :global(.product-selection-active) {
+  border-color: color-mix(in srgb, var(--action) 42%, var(--line));
+  background: var(--green-soft);
+}
+
+.featureScope :global(.selected-product-summary label) { color: var(--ink); font-size: var(--type-caption); }
+.featureScope :global(.selected-product-summary input) { min-height: 44px; border-color: var(--line); background: var(--paper); color: var(--ink); font-size: var(--type-body); }
+.featureScope :global(.add-to-cart-button) { min-height: 48px; }
+.featureScope :global(.cart-lines) { border-bottom: 1px solid var(--line); }
+.featureScope :global(.cart-empty) { border-color: var(--line); color: var(--muted); }
+.featureScope :global(.cart-empty svg),
+.featureScope :global(.cart-heading svg) { color: var(--green); }
+.featureScope :global(.cart-line) { border-color: var(--line); }
+.featureScope :global(.quantity-control) { height: 44px; border-color: var(--line); background: var(--paper); }
+.featureScope :global(.quantity-control button) { width: 44px; height: 42px; color: var(--ink); }
+.featureScope :global(.quantity-control span) { color: var(--ink); font-size: var(--type-body-small); }
+.featureScope :global(.sale-fields label) { color: var(--ink); font-size: var(--type-utility); }
+.featureScope :global(.sale-fields input) { min-height: 44px; border-color: var(--line); background: var(--paper); color: var(--ink); font-size: var(--type-body-small); }
+.featureScope :global(.sale-fields .sale-field-select) { min-height: 44px; border-color: var(--line); background: var(--paper); color: var(--ink); font-size: var(--type-body-small); }
+.featureScope :global(.sale-totals) { border-color: var(--line); }
+.featureScope :global(.sale-totals > div) { color: var(--muted); font-size: var(--type-body-small); }
+.featureScope :global(.sale-totals .grand-total) { color: var(--ink); font-size: 17px; }
+.featureScope :global(.grand-total strong:last-child) { color: var(--action); font-size: 23px; font-variant-numeric: tabular-nums; }
+.featureScope :global(.sale-dialog .dialog-footer) { border-color: var(--line); background: var(--surface-muted); }
+.featureScope :global(.sale-dialog .dialog-footer .button-primary),
+.featureScope :global(.sale-dialog .dialog-footer .button-secondary) { min-height: 48px; font-size: var(--type-body-small); }
+.featureScope :global(.confirm-card) { border-color: var(--line); background: var(--surface-raised); color: var(--ink); }
+.featureScope :global(.confirm-card p) { color: var(--muted); font-size: var(--type-body-small); }
+.featureScope :global(.confirm-card h3) { color: var(--ink); font-size: var(--type-title-small); }
+
+:global(:root[data-theme="dark"]) .featureScope :global(.sale-entry-column) { background: #131f18; }
+:global(:root[data-theme="dark"]) .featureScope :global(.sale-summary-column),
+:global(:root[data-theme="dark"]) .featureScope :global(.sale-dialog),
+:global(:root[data-theme="dark"]) .featureScope :global(.dialog-header),
+:global(:root[data-theme="dark"]) .featureScope :global(.confirm-card) { background: var(--surface-raised); }
+:global(:root[data-theme="dark"]) .featureScope :global(.product-selection-active) { background: #1d392b; }
+
+@media (max-width: 760px) {
+  .featureScope :global(.sale-dialog) { max-height: 96dvh; }
+  .featureScope :global(.sale-entry-column),
+  .featureScope :global(.sale-summary-column) { padding: 18px 20px; }
+  .featureScope :global(.sale-entry-column) { border-bottom: 1px solid var(--line); }
+  .featureScope :global(.sale-dialog .dialog-footer) { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .featureScope :global(.cart-lines) { max-height: none; overflow: visible; }
+}
+
+@media (max-width: 500px) {
+  .featureScope :global(.product-result) { gap: 9px; }
+  .featureScope :global(.product-result-info strong) { font-size: var(--type-body-small); }
+  .featureScope :global(.product-result-info small) { font-size: var(--type-caption); }
+  .featureScope :global(.product-result-price) { font-size: var(--type-utility); }
+  .featureScope :global(.add-product) { min-width: 62px; padding: 0 6px; font-size: var(--type-caption); }
+  .featureScope :global(.sale-dialog .dialog-footer .button-primary),
+  .featureScope :global(.sale-dialog .dialog-footer .button-secondary) { min-height: 48px; padding: 0 10px; font-size: var(--type-utility); }
+}
+
 .featureScope :global(.sale-dialog .sale-fields label) {
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
 
 .featureScope :global(.sale-dialog .sale-fields select),
 .featureScope :global(.sale-dialog .sale-fields input) {
   min-height: 46px;
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.sale-dialog .sale-fields .sale-field-select) {
   min-height: 46px;
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.sale-dialog .sale-totals > div) {
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.sale-dialog .sale-totals .grand-total) {
@@ -944,7 +1077,7 @@
 .featureScope :global(.sale-dialog .dialog-footer .button-primary),
 .featureScope :global(.sale-dialog .dialog-footer .button-secondary) {
   min-height: 48px;
-  font-size: 14px;
+  font-size: var(--type-body-small);
 }
 
 .featureScope :global(.sale-dialog .confirm-card p) {
@@ -954,5 +1087,5 @@
 .featureScope :global(.sale-dialog .confirm-card .button-primary),
 .featureScope :global(.sale-dialog .confirm-card .button-secondary) {
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--type-utility);
 }
