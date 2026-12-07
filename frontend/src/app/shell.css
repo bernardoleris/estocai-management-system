@@ -137,12 +137,6 @@
 .button-primary:hover:not(:disabled) { border-color: var(--action-hover); background: var(--action-hover); }
 .button-secondary { min-height: 44px; border-radius: 8px; color: var(--ink); font-size: var(--type-utility); }
 .button-secondary:hover:not(:disabled) { border-color: #9aafa0; background: var(--surface-hover); }
-.sidebar-navigation .nav-group:first-child .nav-link[href="/sales"] { order: 1; }
-.sidebar-navigation .nav-group:first-child .nav-link[href="/stock-movements"] { order: 2; }
-.sidebar-navigation .nav-group:first-child .nav-link[href="/products"] { order: 3; }
-.sidebar-navigation .nav-group:first-child .nav-link[href="/alerts"] { order: 4; }
-.sidebar-navigation .nav-group:first-child .nav-link[href="/overview"] { order: 5; }
-.sidebar-navigation .nav-group:first-child .nav-link[href="/analytics"] { order: 6; }
 .sidebar-navigation .nav-link { border-radius: 7px; }
 .sidebar-navigation .nav-link.active { background: var(--green-soft); color: var(--green); font-weight: 700; }
 .sidebar-navigation .nav-link.active::before { width: 3px; height: 18px; margin-left: -6px; border-radius: 2px; background: currentColor; content: ""; }

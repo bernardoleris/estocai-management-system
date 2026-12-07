@@ -26,9 +26,8 @@ replay_pid*
 .env.*
 application-local.properties
 application-local.yml
-PROJECT_CONTEXT.local.md
 MULTI_COMPANY_MODEL.local.md
-docs/local/
+docs/
 
 # Pacotes gerados
 *.war
