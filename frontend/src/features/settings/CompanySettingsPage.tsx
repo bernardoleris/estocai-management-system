@@ -3,6 +3,8 @@ import { ApiError, jsonBody } from '../../api/http'
 import type { CompanySettings, CompanySettingsRequest } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { formatTaxDocument } from '../../shared/formatters'
+import { phoneDigits } from '../../shared/phone'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
 import styles from './CompanySettingsPage.module.css'
 
 const timezones = [
@@ -95,7 +97,7 @@ export function CompanySettingsPage() {
         tradeName: form.tradeName.trim(),
         documentNumber: documentDigits || null,
         email: form.email.trim() || null,
-        phone: form.phone.trim() || null,
+        phone: phoneDigits(form.phone) || null,
         receiptAddress: form.receiptAddress.trim() || null,
         timezone: form.timezone,
       }
@@ -133,7 +135,7 @@ export function CompanySettingsPage() {
             <label className={styles.field}>Razão social<input required maxLength={150} value={form.legalName} onChange={(event) => change('legalName', event.target.value)} /></label>
             <label className={styles.field}>CPF ou CNPJ<input inputMode="numeric" autoComplete="off" aria-invalid={Boolean(documentError)} aria-describedby={documentError ? 'company-document-error' : undefined} value={form.documentNumber} onChange={(event) => { setDocumentError(''); change('documentNumber', formatTaxDocument(event.target.value)) }} /><small id="company-document-error" className={styles.fieldError} aria-live="polite">{documentError}</small></label>
             <label className={styles.field}>E-mail de contato<input type="email" maxLength={100} autoComplete="email" value={form.email} onChange={(event) => change('email', event.target.value)} /></label>
-            <label className={styles.field}>Telefone<input type="tel" maxLength={20} autoComplete="tel" value={form.phone} onChange={(event) => change('phone', event.target.value)} /></label>
+            <label className={styles.field}>Telefone<PhoneInput value={form.phone} onChange={(value) => change('phone', value)} /></label>
             <label className={`${styles.field} ${styles.fullField}`}>Endereço comercial<input maxLength={255} autoComplete="street-address" placeholder="Rua, número, bairro, cidade e UF" value={form.receiptAddress} onChange={(event) => change('receiptAddress', event.target.value)} /><span className={styles.fieldHint}>Será exibido nos comprovantes de venda em PDF.</span></label>
           </div>
           <div className={styles.formDivider} />

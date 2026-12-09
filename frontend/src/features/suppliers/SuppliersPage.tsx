@@ -6,6 +6,8 @@ import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../.
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { formatCnpj } from '../../shared/formatters'
 import { useApiResource } from '../../shared/useApiResource'
+import { formatBrazilianPhone, phoneDigits } from '../../shared/phone'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
 import styles from './SuppliersPage.module.css'
 
 const PAGE_SIZE = 20
@@ -82,13 +84,13 @@ export function SuppliersPage() {
         <div className={styles.tableWrap}><table className={styles.table}>
           <thead><tr><th>Fornecedor</th><th>CNPJ</th><th>E-mail</th><th>Telefone</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
           <tbody>{page.content.map((supplier) => <tr key={supplier.id}>
-            <td><strong>{supplier.tradeName}</strong></td><td>{formatCnpj(supplier.cnpj)}</td><td>{supplier.email}</td><td>{supplier.phone}</td>
+            <td><strong>{supplier.tradeName}</strong></td><td>{formatCnpj(supplier.cnpj)}</td><td>{supplier.email}</td><td>{formatBrazilianPhone(supplier.phone)}</td>
             <td><span className={`${styles.status} ${supplier.active ? styles.active : styles.inactive}`}>{supplier.active ? 'Ativo' : 'Inativo'}</span></td>
             <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditing(supplier)}>Editar</button><button className={`text-action ${supplier.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusSupplier(supplier)}>{supplier.active ? 'Desativar' : 'Ativar'}</button></div></td>
           </tr>)}</tbody>
         </table></div>
         <div className={styles.mobileList}>{page.content.map((supplier) => <article className={styles.mobileRow} key={supplier.id}>
-          <div className={styles.mobileIdentity}><strong>{supplier.tradeName}</strong><span>CNPJ {formatCnpj(supplier.cnpj)}</span><a href={`mailto:${supplier.email}`}>{supplier.email}</a><a href={`tel:${supplier.phone.replace(/[^\d+]/g, '')}`}>{supplier.phone}</a></div>
+          <div className={styles.mobileIdentity}><strong>{supplier.tradeName}</strong><span>CNPJ {formatCnpj(supplier.cnpj)}</span><a href={`mailto:${supplier.email}`}>{supplier.email}</a><a href={`tel:${phoneDigits(supplier.phone)}`}>{formatBrazilianPhone(supplier.phone)}</a></div>
           <span className={`${styles.status} ${supplier.active ? styles.active : styles.inactive}`}>{supplier.active ? 'Ativo' : 'Inativo'}</span>
           <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditing(supplier)}>Editar</button><button className={`text-action ${supplier.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusSupplier(supplier)}>{supplier.active ? 'Desativar' : 'Ativar'}</button></div>
         </article>)}</div>
@@ -126,7 +128,7 @@ function SupplierForm({ supplier, onClose, onSaved }: { supplier: SupplierOption
     setError('')
     const digits = cnpj.replace(/\D/g, '')
     if (digits.length !== 14) { setError('O CNPJ deve conter 14 números.'); return }
-    const payload: SupplierRequest = { tradeName: tradeName.trim(), cnpj: digits, phone: phone.trim(), email: email.trim() }
+    const payload: SupplierRequest = { tradeName: tradeName.trim(), cnpj: digits, phone: phoneDigits(phone), email: email.trim() }
     setSaving(true)
     try {
       if (supplier) await request<SupplierOption>(`/suppliers/${supplier.id}`, { method: 'PUT', body: jsonBody(payload) })
@@ -146,7 +148,7 @@ function SupplierForm({ supplier, onClose, onSaved }: { supplier: SupplierOption
       <div className={styles.formGrid}>
         <label className={styles.wide}>Nome fantasia<input name="tradeName" autoComplete="organization" required maxLength={100} value={tradeName} onChange={(event) => setTradeName(event.target.value)} /></label>
         <label>CNPJ<input name="cnpj" inputMode="numeric" autoComplete="off" required maxLength={18} value={formatCnpj(cnpj)} aria-describedby="supplier-cnpj-hint" onChange={(event) => setCnpj(event.target.value.replace(/\D/g, '').slice(0, 14))} /><small id="supplier-cnpj-hint" className={styles.hint}>14 números, sem pontos ou traços.</small></label>
-        <label>Telefone<input name="phone" type="tel" autoComplete="tel" required maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+        <label>Telefone<PhoneInput name="phone" required value={phone} onChange={setPhone} /></label>
         <label className={styles.wide}>E-mail<input name="email" type="email" autoComplete="email" required maxLength={100} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
       </div>
       <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" aria-busy={saving || undefined} disabled={saving}>{saving ? 'Salvando…' : supplier ? 'Salvar alterações' : 'Cadastrar fornecedor'}</button></DialogFooter>

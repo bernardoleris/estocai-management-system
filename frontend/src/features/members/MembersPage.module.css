@@ -36,9 +36,9 @@
 .state h3 { max-width: 34ch; margin: 0; color: #2f3c34; font-family: Manrope, sans-serif; font-size: 18px; line-height: 1.35; }
 .state p { max-width: 48ch; margin: 0; color: var(--muted); font-size: var(--type-utility); line-height: 1.6; }
 .emptyIcon { display: grid; width: 50px; height: 50px; place-items: center; border: 1px solid #dcebe2; border-radius: 15px; background: #edf6f1; color: #168267; font-size: 23px; }
-.formDialog { width: min(680px, 100%); }
-.form { display: grid; gap: 18px; padding: 20px 28px 26px; }
-.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.formDialog { width: min(640px, 100%); }
+.form { display: grid; gap: 14px; padding: 18px 28px 22px; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .form label { display: grid; min-width: 0; align-content: start; gap: 7px; color: #435047; font-size: var(--type-caption); font-weight: 650; }
 .form input, .form select { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid #dfe6e1; border-radius: 8px; background: white; color: #29352e; font-size: var(--type-utility); }
 .form input:focus, .form select:focus { border-color: #3b9e7f; box-shadow: 0 0 0 3px #1886661b; outline: none; }
@@ -64,7 +64,7 @@
   .mobileRow > .actionCell { grid-column: 1 / -1; padding-top: 7px; border-top: 1px solid #f0f2f1; }
   .mobileRow > .actionCell .actions { justify-content: flex-start; }
   .mobileRow > .actionCell .blockedNote { max-width: 40ch; text-align: left; }
-  .form { padding: 18px 20px 22px; }
+  .form { padding: 16px 20px 20px; }
 }
 
 @media (max-width: 500px) {

@@ -60,7 +60,7 @@
 .overview-page .recent-copy strong { overflow: hidden; font-size: var(--type-body-small); text-overflow: ellipsis; white-space: nowrap; }
 .overview-page .recent-copy small { overflow: hidden; font-size: var(--type-caption); text-overflow: ellipsis; white-space: nowrap; }
 .overview-page .recent-value { flex: none; font-size: var(--type-body-small); white-space: nowrap; }
-.overview-page .table-state { min-height: 240px; font-size: var(--type-body-small); }
+.overview-page .table-state { display: grid; min-height: 380px; place-items: center; padding: 32px 24px; color: var(--muted); font-size: var(--type-body-small); text-align: center; }
 .overview-page .empty-state h3 { font-size: 18px; }
 .overview-page .empty-state p { font-size: var(--type-utility); }
 .overview-page .empty-state .button-primary { min-height: 44px; padding: 0 17px; font-size: var(--type-utility); }
@@ -83,6 +83,7 @@
   .overview-page .metric-guidance-copy > strong { font-size: 19px; }
   .overview-page .metric-guidance-copy > small { font-size: var(--type-caption); }
   .overview-page .overview-recent .data-card-header { padding: 17px; }
+  .overview-page .table-state { min-height: 360px; padding: 28px 18px; }
   .overview-page .recent-list { padding: 0 17px; }
   .overview-page .recent-row { grid-template-columns: 34px minmax(0, 1fr) auto; min-height: 72px; gap: 10px; }
   .overview-page .recent-icon { width: 34px; height: 34px; }

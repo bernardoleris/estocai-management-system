@@ -4,6 +4,8 @@ import type { CompanyMember, CompanyMemberCreateRequest, CompanyMemberRoleReques
 import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
+import { phoneDigits } from '../../shared/phone'
 import { useApiResource } from '../../shared/useApiResource'
 import styles from './MembersPage.module.css'
 
@@ -142,7 +144,7 @@ function MemberForm({ mode, onClose, onSaved }: { mode: Exclude<DialogMode, null
     setSaving(true)
     try {
       if (isNew) {
-        const payload: CompanyMemberCreateRequest = { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), phone: phone.trim() || null, login: login.trim(), password, role }
+        const payload: CompanyMemberCreateRequest = { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), phone: phoneDigits(phone) || null, login: login.trim(), password, role }
         const member = await request<CompanyMember>('/company/members', { method: 'POST', body: jsonBody(payload) })
         onSaved(`${member.firstName} ${member.lastName}`)
       } else {
@@ -161,14 +163,14 @@ function MemberForm({ mode, onClose, onSaved }: { mode: Exclude<DialogMode, null
     <DialogHeader><div><span className="eyebrow">ACESSO À EMPRESA</span><h2 id="member-form-title">{isNew ? 'Criar usuário' : 'Adicionar conta existente'}</h2><p>{isNew ? 'Crie a conta e defina o acesso inicial para esta empresa.' : 'Informe o login de uma conta já existente no sistema.'}</p></div><button className="icon-button" type="button" aria-label="Fechar formulário" disabled={saving} onClick={onClose}>×</button></DialogHeader>
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
       {error && <div className="form-alert" role="alert">{error}</div>}
-      {isNew ? <div className={styles.formGrid}><label>Nome<input required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label><label className={styles.wide}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label><label><span>Telefone <span className={styles.optional}>opcional</span></span><input type="tel" maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label><label>Login<input required maxLength={50} autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /></label><label className={styles.wide}>Senha inicial<input type="password" required minLength={12} maxLength={72} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /><small className={styles.hint}>Use de 12 a 72 caracteres. Compartilhe a senha inicial com a pessoa por um canal seguro.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div> : <div className={styles.formGrid}><label className={styles.wide}>Login da conta<input required autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /><small className={styles.hint}>Se a conta não existir, a API retornará um aviso.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div>}
+      {isNew ? <div className={styles.formGrid}><label>Nome<input required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label><label className={styles.wide}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label><label><span>Telefone <span className={styles.optional}>opcional</span></span><PhoneInput value={phone} onChange={setPhone} /></label><label>Login<input required maxLength={50} autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /></label><label className={styles.wide}>Senha inicial<input type="password" required minLength={12} maxLength={72} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /><small className={styles.hint}>Use de 12 a 72 caracteres. Compartilhe a senha inicial com a pessoa por um canal seguro.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div> : <div className={styles.formGrid}><label className={styles.wide}>Login da conta<input required autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} /><small className={styles.hint}>Se a conta não existir, a API retornará um aviso.</small></label><RoleField className={styles.wide} role={role} onChange={setRole} /></div>}
       <DialogFooter><button className="button-secondary" type="button" disabled={saving} onClick={onClose}>Cancelar</button><button className="button-primary" type="submit" aria-busy={saving || undefined} disabled={saving}>{saving ? 'Salvando…' : isNew ? 'Criar usuário' : 'Adicionar à empresa'}</button></DialogFooter>
     </form>
   </Dialog>
 }
 
 function RoleField({ role, onChange, className }: { role: CompanyRole; onChange: (role: CompanyRole) => void; className?: string }) {
-  return <label className={className}>Papel<ThemedSelect label="Papel" value={role} onChange={(value) => onChange(value as CompanyRole)} options={[{ value: 'OPERATOR', label: 'Operador — rotina de vendas e estoque' }, { value: 'ADMIN', label: 'Administrador — gestão operacional' }, { value: 'COMPANY_OWNER', label: 'Proprietário — controle de acessos' }]} /></label>
+  return <label className={className}>Papel<ThemedSelect openUpward label="Papel" value={role} onChange={(value) => onChange(value as CompanyRole)} options={[{ value: 'OPERATOR', label: 'Operador — vendas e estoque' }, { value: 'ADMIN', label: 'Administrador — gestão' }, { value: 'COMPANY_OWNER', label: 'Proprietário — acessos' }]} /></label>
 }
 
 function RoleDialog({ member, busy, onClose, onSave }: { member: CompanyMember; busy: boolean; onClose: () => void; onSave: (role: CompanyRole) => void }) {

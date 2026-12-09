@@ -449,7 +449,7 @@ export function AppShell({ children }: PropsWithChildren) {
                   {unreadAlertItems.slice(0, 5).map((alert) => <li className={recentAlertIds.includes(alert.id) ? 'notification-item-new' : undefined} key={alert.id}>
                     <div className="notification-item-heading"><strong>{alert.productName}</strong><span className={alert.type === 'OUT_OF_STOCK' ? 'notification-kind notification-kind-empty' : 'notification-kind'}>{alert.type === 'OUT_OF_STOCK' ? 'Sem estoque' : 'Estoque baixo'}</span></div>
                     <p>{alert.message}</p>
-                    <small>{alert.quantityAtTrigger} un. no estoque (limite: {alert.minimumQuantity} un.) · {notificationDate.format(new Date(alert.createdAt))}</small>
+                    <small>{alert.type === 'OUT_OF_STOCK' ? 'Estoque zerado' : `${alert.quantityAtTrigger} un. no estoque (limite: ${alert.minimumQuantity} un.)`} · {notificationDate.format(new Date(alert.createdAt))}</small>
                     <button className="notification-mark-read" disabled={busyAlertId === alert.id} onClick={() => void markAlertRead(alert)}>{busyAlertId === alert.id ? 'Salvando…' : 'Marcar como lido'}</button>
                   </li>)}
                 </ul>

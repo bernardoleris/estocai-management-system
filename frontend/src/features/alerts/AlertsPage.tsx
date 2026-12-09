@@ -73,7 +73,7 @@ export function AlertsPage() {
           <div className="alert-main">
             <div className="alert-title-line"><h3>{alert.productName}</h3><span className={`alert-kind ${alert.type === 'OUT_OF_STOCK' ? 'alert-kind-empty' : ''}`}>{alert.type === 'OUT_OF_STOCK' ? 'Fora de estoque' : 'Estoque baixo'}</span>{!alert.active && <span className="alert-disabled-tag">Desativado</span>}</div>
             <p>{alert.message}</p>
-            <small>Limite de {alert.minimumQuantity} un. · {alert.assignedAdminName ? `Responsável: ${alert.assignedAdminName}` : 'Toda a equipe'} · Criado por {alert.createdByAdminName || alert.createdByAdminLogin || 'membro da empresa'} · {formatShortDateTime.format(new Date(alert.createdAt))}</small>
+            <small>{alert.type === 'OUT_OF_STOCK' ? 'Dispara quando o estoque chega a zero' : `Limite de ${alert.minimumQuantity} un.`} · {alert.assignedAdminName ? `Responsável: ${alert.assignedAdminName}` : 'Toda a equipe'} · Criado por {alert.createdByAdminName || alert.createdByAdminLogin || 'membro da empresa'} · {formatShortDateTime.format(new Date(alert.createdAt))}</small>
           </div>
           <div className="alert-actions">
             {alert.active && <button className="text-action text-action-muted" onClick={() => setForm(alert)}>Editar</button>}
@@ -131,7 +131,7 @@ function AlertForm({ alert, onClose, onSaved }: { alert: StockAlert | null; onCl
       productId: Number(productId),
       assignedAdminId: canAssign ? (assignedAdminId ? Number(assignedAdminId) : null) : (alert?.assignedAdminId ?? null),
       type,
-      minimumQuantity: Number(minimumQuantity),
+      minimumQuantity: type === 'OUT_OF_STOCK' ? 1 : Number(minimumQuantity),
       message: message.trim(),
     }
     setSaving(true)
@@ -156,7 +156,7 @@ function AlertForm({ alert, onClose, onSaved }: { alert: StockAlert | null; onCl
       <div className="product-form-grid">
         <label className="product-form-wide">Produto<select name="productId" required value={productId} onChange={(event) => setProductId(event.target.value)} disabled={productListLoading || (!products.length && !alert)}><option value="">{loadError ? 'Falha ao carregar produtos' : productListLoading ? 'Carregando produtos…' : !products.length && !alert ? 'Nenhum produto ativo disponível' : 'Selecione um produto'}</option>{alert && !products.some((product) => product.id === alert.productId) && <option value={alert.productId}>{alert.productName} · produto inativo</option>}{products.map((product) => <option value={product.id} key={product.id}>{product.name} · {product.quantity} un. em estoque</option>)}</select></label>
         <label>Tipo de alerta<ThemedSelect className="movement-form-select" label="Tipo de alerta" value={type} onChange={(value) => setType(value as AlertType)} options={[{ value: 'LOW_STOCK', label: 'Estoque baixo' }, { value: 'OUT_OF_STOCK', label: 'Fora de estoque' }]} /></label>
-        <label>Quantidade mínima<input name="minimumQuantity" type="number" min="1" step="1" required value={minimumQuantity} onChange={(event) => setMinimumQuantity(event.target.value)} /><small className="field-hint">O limite precisa ser maior que zero.</small></label>
+        <div className="alert-minimum-slot" aria-hidden={type === 'OUT_OF_STOCK'}><label>Quantidade mínima<input name="minimumQuantity" type="number" min="1" step="1" required={type === 'LOW_STOCK'} disabled={type === 'OUT_OF_STOCK'} value={minimumQuantity} onChange={(event) => setMinimumQuantity(event.target.value)} /><small className="field-hint">O limite precisa ser maior que zero.</small></label></div>
         {canAssign && <label className="product-form-wide">Responsável pelas notificações<ThemedSelect className="movement-form-select" label="Responsável pelas notificações" value={assignedAdminId} onChange={setAssignedAdminId} options={assigneeOptions} /></label>}
         <label className="product-form-wide">Mensagem<textarea name="message" required maxLength={255} rows={3} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Ex.: Repor antes do próximo pedido" /></label>
       </div>

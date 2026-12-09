@@ -5,6 +5,8 @@ import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { formatDocument } from '../../shared/formatters'
+import { formatBrazilianPhone, phoneDigits } from '../../shared/phone'
+import { PhoneInput } from '../../shared/ui/PhoneInput'
 import { useApiResource } from '../../shared/useApiResource'
 import styles from './ClientsPage.module.css'
 
@@ -13,7 +15,7 @@ const today = new Date()
 const maxBirthDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
 function formatPhone(value: string | null) {
   if (!value) return '—'
-  return value
+  return formatBrazilianPhone(value)
 }
 
 export function ClientsPage() {
@@ -171,7 +173,7 @@ function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClo
       neighborhood: neighborhood.trim(), city: city.trim(), state: state.trim().toUpperCase(), zipCode: zipCode.replace(/\D/g, ''),
     } : undefined
     const payload: ClientRequest = {
-      firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), phone: phone.trim() || null,
+      firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), phone: phoneDigits(phone) || null,
       documentType, documentNumber: digits, birthDate: birthDate || null,
       ...(address && !client ? { address } : {}),
     }
@@ -205,7 +207,7 @@ function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClo
         <label>Nome<input required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
         <label>Sobrenome<input required maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
         <label className={styles.spanTwo}>E-mail<input type="email" required maxLength={50} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-        <label>Telefone <span className={styles.optional}>opcional</span><input type="tel" maxLength={20} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+        <label>Telefone <span className={styles.optional}>opcional</span><PhoneInput value={phone} onChange={setPhone} /></label>
         <label>Data de nascimento <span className={styles.optional}>opcional</span><input type="date" max={maxBirthDate} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} /></label>
         <label>Tipo de documento<ThemedSelect className={styles.documentTypeSelect} label="Tipo de documento" value={documentType} onChange={(value) => setDocumentTypeAndClear(value as Client['documentType'])} options={[{ value: 'CPF', label: 'CPF' }, { value: 'CNPJ', label: 'CNPJ' }]} /></label>
         <label className={styles.documentField}>Número do documento<input id="client-document-number" inputMode="numeric" autoComplete="off" required maxLength={documentType === 'CPF' ? 14 : 18} value={formatDocument(documentType, documentNumber)} aria-invalid={Boolean(documentError)} aria-describedby={documentError ? 'client-document-number-error' : undefined} onChange={(event) => { setDocumentNumber(event.target.value.replace(/\D/g, '').slice(0, documentType === 'CPF' ? 11 : 14)); setDocumentError('') }} />{documentError && <span id="client-document-number-error" className={styles.fieldError} role="alert">{documentError}</span>}</label>

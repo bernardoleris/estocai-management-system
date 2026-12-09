@@ -17,9 +17,10 @@ interface ThemedSelectProps {
   className?: string
   disabled?: boolean
   required?: boolean
+  openUpward?: boolean
 }
 
-export function ThemedSelect({ value, options, onChange, label, id, className, disabled = false, required = false }: ThemedSelectProps) {
+export function ThemedSelect({ value, options, onChange, label, id, className, disabled = false, required = false, openUpward = false }: ThemedSelectProps) {
   const [open, setOpen] = useState(false)
   const [renderOptions, setRenderOptions] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -151,7 +152,7 @@ export function ThemedSelect({ value, options, onChange, label, id, className, d
       <span>{selectedOption?.label ?? ''}</span>
       <span className="themed-select-chevron" aria-hidden="true">⌄</span>
     </button>
-    {renderOptions && <ul id={listId} className={`themed-select-options${closing ? ' themed-select-options-closing' : ''}`} role="listbox" aria-label={label} aria-hidden={closing}>
+    {renderOptions && <ul id={listId} className={`themed-select-options${openUpward ? ' themed-select-options-up' : ''}${closing ? ' themed-select-options-closing' : ''}`} role="listbox" aria-label={label} aria-hidden={closing}>
       {options.map((option, index) => <li key={option.value} role="presentation">
         <button
           ref={(element) => { optionRefs.current[index] = element }}
