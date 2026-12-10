@@ -127,6 +127,11 @@ function AlertForm({ alert, onClose, onSaved }: { alert: StockAlert | null; onCl
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    if (!productId) {
+      setError('Selecione um produto para criar a regra de alerta.')
+      window.requestAnimationFrame(() => document.getElementById('alert-product')?.focus())
+      return
+    }
     const payload: AlertRequest = {
       productId: Number(productId),
       assignedAdminId: canAssign ? (assignedAdminId ? Number(assignedAdminId) : null) : (alert?.assignedAdminId ?? null),
@@ -146,6 +151,11 @@ function AlertForm({ alert, onClose, onSaved }: { alert: StockAlert | null; onCl
   }
 
   const assigneeOptions = [{ value: '', label: 'Toda a equipe' }, ...assignees.map((assignee) => ({ value: String(assignee.id), label: `${assignee.name} · ${assignee.login}` }))]
+  const productOptions = [
+    { value: '', label: loadError ? 'Falha ao carregar produtos' : productListLoading ? 'Carregando produtos…' : !products.length && !alert ? 'Nenhum produto ativo disponível' : 'Selecione um produto', disabled: true },
+    ...(alert && !products.some((product) => product.id === alert.productId) ? [{ value: String(alert.productId), label: `${alert.productName} · produto inativo` }] : []),
+    ...products.map((product) => ({ value: String(product.id), label: `${product.name} · ${product.quantity} un. em estoque` })),
+  ]
 
   return <Dialog labelledBy="alert-form-title" className="movement-form-dialog" onClose={onClose} closeOnEscape={!saving} closeOnBackdrop={!saving}>
     <DialogHeader><div><span className="eyebrow">ALERTAS DE ESTOQUE</span><h2 id="alert-form-title">{alert ? 'Editar regra' : 'Nova regra'}</h2><p>Escolha quando a equipe deve ser notificada.</p></div><button className="icon-button" aria-label="Fechar formulário" onClick={onClose}>×</button></DialogHeader>
@@ -154,7 +164,7 @@ function AlertForm({ alert, onClose, onSaved }: { alert: StockAlert | null; onCl
       {loadError && <div className="form-alert" role="alert">{loadError}</div>}
       {productListLoading && <div className="product-form-message" role="status">Carregando produtos…</div>}
       <div className="product-form-grid">
-        <label className="product-form-wide">Produto<select name="productId" required value={productId} onChange={(event) => setProductId(event.target.value)} disabled={productListLoading || (!products.length && !alert)}><option value="">{loadError ? 'Falha ao carregar produtos' : productListLoading ? 'Carregando produtos…' : !products.length && !alert ? 'Nenhum produto ativo disponível' : 'Selecione um produto'}</option>{alert && !products.some((product) => product.id === alert.productId) && <option value={alert.productId}>{alert.productName} · produto inativo</option>}{products.map((product) => <option value={product.id} key={product.id}>{product.name} · {product.quantity} un. em estoque</option>)}</select></label>
+        <label className="product-form-wide">Produto<ThemedSelect id="alert-product" className="movement-form-select" label="Produto" required value={productId} onChange={(value) => { setProductId(value); setError('') }} disabled={productListLoading || (!products.length && !alert)} options={productOptions} /></label>
         <label>Tipo de alerta<ThemedSelect className="movement-form-select" label="Tipo de alerta" value={type} onChange={(value) => setType(value as AlertType)} options={[{ value: 'LOW_STOCK', label: 'Estoque baixo' }, { value: 'OUT_OF_STOCK', label: 'Fora de estoque' }]} /></label>
         <div className="alert-minimum-slot" aria-hidden={type === 'OUT_OF_STOCK'}><label>Quantidade mínima<input name="minimumQuantity" type="number" min="1" step="1" required={type === 'LOW_STOCK'} disabled={type === 'OUT_OF_STOCK'} value={minimumQuantity} onChange={(event) => setMinimumQuantity(event.target.value)} /><small className="field-hint">O limite precisa ser maior que zero.</small></label></div>
         {canAssign && <label className="product-form-wide">Responsável pelas notificações<ThemedSelect className="movement-form-select" label="Responsável pelas notificações" value={assignedAdminId} onChange={setAssignedAdminId} options={assigneeOptions} /></label>}

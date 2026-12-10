@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/useAuth'
 import { formatTaxDocument } from '../../shared/formatters'
 import { phoneDigits } from '../../shared/phone'
 import { PhoneInput } from '../../shared/ui/PhoneInput'
+import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import styles from './CompanySettingsPage.module.css'
 
 const timezones = [
@@ -146,7 +147,7 @@ export function CompanySettingsPage() {
           <section className={`data-card ${styles.regionalCard}`} aria-labelledby="regional-title">
             <div className={styles.cardHeading}><h2 id="regional-title">Preferências regionais</h2><p>Afetam datas e valores exibidos no sistema.</p></div>
             <label className={styles.field}>Moeda<input value={company.currency === 'BRL' ? 'Real brasileiro (BRL)' : company.currency} readOnly /><span className={styles.fieldHint}>A moeda disponível atualmente é BRL.</span></label>
-            <label className={styles.field}>Fuso horário<select value={form.timezone} onChange={(event) => change('timezone', event.target.value)}>{!timezones.some((zone) => zone.value === form.timezone) && <option value={form.timezone}>{form.timezone}</option>}{timezones.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}</select></label>
+            <label className={styles.field}>Fuso horário<ThemedSelect className={styles.timezoneSelect} label="Fuso horário" value={form.timezone} onChange={(value) => change('timezone', value)} options={[...(!timezones.some((zone) => zone.value === form.timezone) ? [{ value: form.timezone, label: form.timezone }] : []), ...timezones]} /></label>
           </section>
           <section className={styles.statusCard} aria-label="Escopo das configurações">
             <strong><i aria-hidden="true" />{company.active ? 'Empresa ativa' : 'Empresa inativa'}</strong>
