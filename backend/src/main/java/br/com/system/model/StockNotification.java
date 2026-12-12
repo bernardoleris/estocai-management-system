@@ -34,8 +34,8 @@ public class StockNotification implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "alert_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "alert_id")
     private Alert alert;
 
     @ManyToOne(optional = false)

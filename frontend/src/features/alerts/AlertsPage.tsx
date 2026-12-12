@@ -4,6 +4,7 @@ import type { AlertAssignee, AlertRequest, AlertType, Product, StockAlert } from
 import { useAuth } from '../../auth/useAuth'
 import { formatShortDateTime } from '../../shared/formatters'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
+import { DialogActionError } from '../../shared/ui/DialogActionError'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { useApiResource } from '../../shared/useApiResource'
 import { fetchAllPages } from '../../shared/fetchAllPages'
@@ -11,13 +12,25 @@ import styles from '../inventory/operations.module.css'
 
 type AlertView = 'active' | 'all'
 
+function alertActionFailure(reason: unknown, fallback: string): string {
+  if (!(reason instanceof ApiError)) return fallback
+  if (reason.status === 403) return 'Você não tem permissão para realizar esta ação.'
+  if (reason.status === 404) return 'Esta regra não está mais disponível. Atualize a lista.'
+  if (reason.status === 409) return 'A regra mudou durante a operação. Atualize a lista e tente novamente.'
+  return fallback
+}
+
 export function AlertsPage() {
   const { request, session } = useAuth()
+  const canManageRules = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN'
   const [view, setView] = useState<AlertView>('active')
   const [actionError, setActionError] = useState('')
+  const [deactivateError, setDeactivateError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState<StockAlert | null | undefined>(undefined)
   const [deactivate, setDeactivate] = useState<StockAlert | null>(null)
+  const [removeRule, setRemoveRule] = useState<StockAlert | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
 
   const alertPath = view === 'active' ? '/alerts/active' : '/alerts'
@@ -28,7 +41,7 @@ export function AlertsPage() {
     'Não foi possível carregar os alertas.',
   )
   const alerts = loadedAlerts ?? []
-  const error = actionError || loadError
+  const error = loadError
 
   function retryLoad() {
     setActionError('')
@@ -38,15 +51,47 @@ export function AlertsPage() {
   async function deactivateAlert() {
     if (!deactivate) return
     setBusyId(deactivate.id)
-    setActionError('')
+    setDeactivateError('')
     try {
-      await request<void>(`/alerts/${deactivate.id}`, { method: 'DELETE' })
+      await request<void>(`/alerts/${deactivate.id}/deactivate`, { method: 'PATCH' })
       setNotice('Alerta desativado.')
       setDeactivate(null)
       refresh()
       window.dispatchEvent(new Event('estocai:alerts-changed'))
     } catch (reason) {
-      setActionError(reason instanceof ApiError ? reason.message : 'Não foi possível desativar o alerta.')
+      setDeactivateError(alertActionFailure(reason, 'Não foi possível desativar a regra. Tente novamente.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function deleteAlertRule() {
+    if (!removeRule) return
+    setBusyId(removeRule.id)
+    setDeleteError('')
+    try {
+      await request<void>(`/alerts/${removeRule.id}`, { method: 'DELETE' })
+      setNotice('Regra excluída. As notificações já geradas foram mantidas no histórico.')
+      setRemoveRule(null)
+      refresh()
+      window.dispatchEvent(new Event('estocai:alerts-changed'))
+    } catch (reason) {
+      setDeleteError(alertActionFailure(reason, 'Não foi possível excluir a regra. Atualize a lista e tente novamente.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function reactivateAlert(alert: StockAlert) {
+    setBusyId(alert.id)
+    setActionError('')
+    try {
+      await request<StockAlert>(`/alerts/${alert.id}/activate`, { method: 'PATCH' })
+      setNotice('Regra reativada. A condição atual do estoque foi reavaliada.')
+      refresh()
+      window.dispatchEvent(new Event('estocai:alerts-changed'))
+    } catch (reason) {
+      setActionError(alertActionFailure(reason, 'Não foi possível reativar a regra. Atualize a lista e tente novamente.'))
     } finally {
       setBusyId(null)
     }
@@ -55,10 +100,11 @@ export function AlertsPage() {
   return <section className={`page-section ${styles.featureScope}`}>
     <header className="page-heading operations-heading">
       <div><span className="eyebrow">ACOMPANHAMENTO</span><h1>Alertas de estoque</h1><p>Gerencie regras de estoque para os produtos de {session?.companyName}.</p></div>
-      <button className="button-primary" onClick={() => setForm(null)}>＋ Novo alerta</button>
+      {canManageRules && <button className="button-primary" onClick={() => setForm(null)}>＋ Novo alerta</button>}
     </header>
     {notice && <div className="operations-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Fechar aviso">×</button></div>}
     {error && <div className="form-alert" role="alert">{error}<button type="button" onClick={() => { retryLoad() }}>Tentar novamente</button></div>}
+    {actionError && <div className="form-alert" role="alert">{actionError}<button type="button" onClick={() => retryLoad()}>Atualizar lista</button></div>}
     <section className="data-card">
       <div className="data-card-header operations-card-header">
         <div><h2>Regras configuradas</h2><p>As notificações geradas por estas regras são lidas por usuário.</p></div>
@@ -76,14 +122,17 @@ export function AlertsPage() {
             <small>{alert.type === 'OUT_OF_STOCK' ? 'Dispara quando o estoque chega a zero' : `Limite de ${alert.minimumQuantity} un.`} · {alert.assignedAdminName ? `Responsável: ${alert.assignedAdminName}` : 'Toda a equipe'} · Criado por {alert.createdByAdminName || alert.createdByAdminLogin || 'membro da empresa'} · {formatShortDateTime.format(new Date(alert.createdAt))}</small>
           </div>
           <div className="alert-actions">
-            {alert.active && <button className="text-action text-action-muted" onClick={() => setForm(alert)}>Editar</button>}
-            {alert.active && <button className="text-action text-action-danger" onClick={() => setDeactivate(alert)}>Desativar</button>}
+            {canManageRules && alert.active && <button className="text-action text-action-muted" disabled={busyId === alert.id} onClick={() => setForm(alert)}>Editar</button>}
+            {alert.active && (canManageRules || alert.createdByAdminLogin === session?.login) && <button className="text-action text-action-danger" disabled={busyId === alert.id} onClick={() => { setDeactivate(alert); setDeactivateError('') }}>Desativar</button>}
+            {!alert.active && canManageRules && <button className="text-action" type="button" aria-busy={busyId === alert.id || undefined} disabled={busyId === alert.id} onClick={() => void reactivateAlert(alert)}>Reativar</button>}
+            {canManageRules && <button className="text-action text-action-danger" type="button" disabled={busyId === alert.id} onClick={() => { setRemoveRule(alert); setDeleteError('') }}>Excluir</button>}
           </div>
         </article>)}
-      </div> : <div className="operations-state"><span className="operations-empty-icon">⌁</span><h3>Nenhum alerta encontrado</h3><p>Crie uma regra para acompanhar o nível de estoque de um produto.</p>{view === 'all' && <button className="button-secondary" onClick={() => setForm(null)}>Criar alerta</button>}</div>}
+      </div> : <div className="operations-state"><span className="operations-empty-icon">⌁</span><h3>{view === 'active' ? 'Nenhuma regra ativa' : 'Nenhum alerta cadastrado'}</h3><p>{view === 'active' ? 'As regras desativadas continuam acessíveis em Todas.' : 'Crie uma regra para acompanhar o nível de estoque de um produto.'}</p>{view === 'all' && canManageRules && <button className="button-secondary" onClick={() => setForm(null)}>Criar alerta</button>}</div>}
     </section>
     {form !== undefined && <AlertForm alert={form} onClose={() => setForm(undefined)} onSaved={(message) => { startTransition(() => { setForm(undefined); setNotice(message); retryLoad() }); window.dispatchEvent(new Event('estocai:alerts-changed')) }} />}
-    {deactivate && <Dialog labelledBy="alert-deactivate-title" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => setDeactivate(null)}><DialogConfirmationIcon>!</DialogConfirmationIcon><h2 id="alert-deactivate-title">Desativar regra?</h2><p>A regra de <strong>{deactivate.productName}</strong> deixará de gerar novas notificações. As notificações existentes continuarão no histórico.</p><DialogFooter><button className="button-secondary" disabled={busyId === deactivate.id} onClick={() => setDeactivate(null)}>Cancelar</button><button className="button-primary button-danger movement-delete-button" aria-busy={busyId === deactivate.id || undefined} disabled={busyId === deactivate.id} onClick={() => void deactivateAlert()}>{busyId === deactivate.id ? 'Desativando…' : 'Desativar regra'}</button></DialogFooter></Dialog>}
+    {deactivate && <Dialog labelledBy="alert-deactivate-title" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => { setDeactivate(null); setDeactivateError('') }}><DialogConfirmationIcon>!</DialogConfirmationIcon><h2 id="alert-deactivate-title">Desativar regra?</h2><p>A regra de <strong>{deactivate.productName}</strong> deixará de gerar novas notificações. As notificações existentes continuarão no histórico.</p>{deactivateError && <DialogActionError message={deactivateError} />}<DialogFooter><button className="button-secondary" disabled={busyId === deactivate.id} onClick={() => { setDeactivate(null); setDeactivateError('') }}>Cancelar</button><button className="button-primary button-danger movement-delete-button" aria-busy={busyId === deactivate.id || undefined} disabled={busyId === deactivate.id} onClick={() => void deactivateAlert()}>{busyId === deactivate.id ? 'Desativando…' : deactivateError ? 'Tentar novamente' : 'Desativar regra'}</button></DialogFooter></Dialog>}
+    {removeRule && <Dialog labelledBy="alert-delete-title" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => { setRemoveRule(null); setDeleteError('') }}><DialogConfirmationIcon>!</DialogConfirmationIcon><h2 id="alert-delete-title">Excluir regra definitivamente?</h2><p>A regra de <strong>{removeRule.productName}</strong> será removida permanentemente e não poderá ser reativada. As notificações já geradas e o status de leitura de cada usuário serão preservados no histórico, sem vínculo com esta regra.</p>{deleteError && <DialogActionError message={deleteError} />}<DialogFooter><button className="button-secondary" disabled={busyId === removeRule.id} onClick={() => { setRemoveRule(null); setDeleteError('') }}>Cancelar</button><button className="button-primary button-danger movement-delete-button" aria-busy={busyId === removeRule.id || undefined} disabled={busyId === removeRule.id} onClick={() => void deleteAlertRule()}>{busyId === removeRule.id ? 'Excluindo…' : deleteError ? 'Tentar novamente' : 'Excluir definitivamente'}</button></DialogFooter></Dialog>}
   </section>
 }
 

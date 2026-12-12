@@ -78,6 +78,13 @@ public class StockNotificationService {
         return lockAndRefresh(product);
     }
 
+    @Transactional
+    public Product lockProductForRule(Long productId) {
+        Product product = productRepository.findByIdAndCompanyId(productId, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No product found for this alert!"));
+        return lockAndRefresh(product);
+    }
+
     @Transactional(readOnly = true)
     public List<StockNotificationResponseDTO> findUnread() {
         return recipientRepository.findUnreadForMembership(
@@ -153,7 +160,7 @@ public class StockNotificationService {
         StockNotification notification = recipient.getNotification();
         StockNotificationResponseDTO dto = new StockNotificationResponseDTO();
         dto.setId(notification.getId());
-        dto.setAlertId(notification.getAlert().getId());
+        dto.setAlertId(notification.getAlert() == null ? null : notification.getAlert().getId());
         dto.setProductId(notification.getProduct().getId());
         dto.setProductName(notification.getProduct().getName());
         dto.setType(notification.getType());

@@ -90,6 +90,19 @@ public class AlertController implements AlertApi {
         return service.update(id, alert);
     }
 
+    @PatchMapping(value = "/{id}/activate", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Override
+    public ResponseEntity<AlertResponseDTO> activate(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(service.activate(id));
+    }
+
+    @PatchMapping(value = "/{id}/deactivate")
+    @Override
+    public ResponseEntity<Void> deactivate(@PathVariable("id") Long id) {
+        service.deactivate(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping(value = "/{id}")
     @Override
     public ResponseEntity<?> delete(@PathVariable("id") Long id) {

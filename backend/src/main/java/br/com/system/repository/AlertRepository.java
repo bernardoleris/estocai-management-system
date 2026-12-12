@@ -28,5 +28,18 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
 
     Optional<Alert> findByIdAndCompanyId(Long id, Long companyId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT alert FROM Alert alert WHERE alert.id = :id AND alert.company.id = :companyId")
+    Optional<Alert> findByIdAndCompanyIdForUpdate(
+            @Param("id") Long id,
+            @Param("companyId") Long companyId);
+
+    @Query("SELECT alert.product.id FROM Alert alert WHERE alert.id = :id AND alert.company.id = :companyId")
+    Optional<Long> findProductIdByIdAndCompanyId(
+            @Param("id") Long id,
+            @Param("companyId") Long companyId);
+
     boolean existsByCompanyIdAndProductId(Long companyId, Long productId);
+
+    boolean existsByProductIdAndCompanyIdNot(Long productId, Long companyId);
 }

@@ -5,6 +5,7 @@ import br.com.system.data.dto.response.AlertAssigneeResponseDTO;
 import br.com.system.data.dto.response.AlertResponseDTO;
 import br.com.system.enums.CompanyRole;
 import br.com.system.exception.ResourceNotFoundException;
+import br.com.system.exception.ConflictException;
 import org.springframework.security.access.AccessDeniedException;
 import br.com.system.model.Administrator;
 import br.com.system.model.Alert;
@@ -15,6 +16,7 @@ import br.com.system.repository.CompanyRepository;
 import br.com.system.repository.CompanyMembershipRepository;
 import br.com.system.repository.ProductRepository;
 import br.com.system.security.CurrentCompany;
+import br.com.system.security.OperationAuthorization;
 import br.com.system.security.TenantPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -117,6 +119,7 @@ public class AlertServices {
 
     @Transactional
     public AlertResponseDTO create(AlertRequestDTO dto) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Creating one alert!");
 
         Product product = stockNotificationService.lockProductForRule(findProduct(dto.getProductId()));
@@ -131,10 +134,11 @@ public class AlertServices {
 
     @Transactional
     public AlertResponseDTO update(Long id, AlertRequestDTO dto) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Updating one alert!");
 
-        Alert entity = findAlert(id);
         Product product = stockNotificationService.lockProductForRule(findProduct(dto.getProductId()));
+        Alert entity = findAlertForUpdate(id);
         setAlertFields(entity, dto, product);
         Alert saved = alertRepository.save(entity);
         stockNotificationService.notifyIfCurrentlyTriggered(saved);
@@ -142,12 +146,64 @@ public class AlertServices {
     }
 
     @Transactional
-    public void delete(Long id) {
-        logger.info("Deleting one alert!");
+    public AlertResponseDTO activate(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
+        logger.info("Activating one alert!");
 
-        Alert entity = findAlert(id);
+        Long companyId = currentCompany.getId();
+        Long productId = alertRepository.findProductIdByIdAndCompanyId(id, companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No alert found for this ID!"));
+        Product product = stockNotificationService.lockProductForRule(productId);
+        Alert entity = findAlertForUpdate(id);
+
+        if (!Objects.equals(entity.getProduct().getId(), productId)) {
+            throw new ConflictException(
+                    "ALERT_CHANGED_CONCURRENTLY",
+                    "Alert product changed while it was being activated; reload and try again.");
+        }
+
+        if (!Boolean.TRUE.equals(entity.getActive())) {
+            entity.setProduct(product);
+            entity.setActive(true);
+            Alert saved = alertRepository.save(entity);
+            stockNotificationService.notifyIfCurrentlyTriggered(saved);
+            return toResponseDTO(saved);
+        }
+
+        return toResponseDTO(entity);
+    }
+
+    @Transactional
+    public void deactivate(Long id) {
+        logger.info("Deactivating one alert!");
+
+        Alert entity = findAlertForUpdate(id);
+        if (!canManageAssignments()) {
+            Long creatorUserId = entity.getCreatedBy() == null
+                    ? null
+                    : entity.getCreatedBy().getUser().getId();
+            OperationAuthorization.requireOperatorOwns(creatorUserId);
+        }
         entity.setActive(false);
         alertRepository.save(entity);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
+        logger.info("Permanently deleting one alert!");
+
+        Long companyId = currentCompany.getId();
+        Long productId = alertRepository.findProductIdByIdAndCompanyId(id, companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No alert found for this ID!"));
+        Product product = stockNotificationService.lockProductForRule(productId);
+        Alert entity = findAlertForUpdate(id);
+        if (!Objects.equals(entity.getProduct().getId(), product.getId())) {
+            throw new ConflictException(
+                    "ALERT_CHANGED_CONCURRENTLY",
+                    "Alert product changed while it was being deleted; reload and try again.");
+        }
+        alertRepository.delete(entity);
     }
 
     private void setAlertFields(Alert entity, AlertRequestDTO dto, Product product) {
@@ -197,6 +253,11 @@ public class AlertServices {
 
     private Alert findAlert(Long id) {
         return alertRepository.findByIdAndCompanyId(id, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No alert found for this ID!"));
+    }
+
+    private Alert findAlertForUpdate(Long id) {
+        return alertRepository.findByIdAndCompanyIdForUpdate(id, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No alert found for this ID!"));
     }
 

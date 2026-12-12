@@ -97,11 +97,30 @@ public interface AlertApi {
     })
     AlertResponseDTO update(@PathVariable("id") Long id, @RequestBody AlertRequestDTO alert);
 
-    @Operation(summary = "Delete alert", description = "Deletes the alert.")
+    @Operation(summary = "Reactivate alert", description = "Reactivates an alert and evaluates its current stock condition.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Alert deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "200", description = "Alert reactivated",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = AlertResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators can reactivate alerts", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Alert not found in the active company", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Alert changed concurrently; reload before retrying", content = @Content)
+    })
+    ResponseEntity<AlertResponseDTO> activate(@PathVariable("id") Long id);
+
+    @Operation(summary = "Deactivate alert", description = "Deactivates the rule while preserving its notification history.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Alert deactivated successfully", content = @Content),
             @ApiResponse(responseCode = "404", description = "Alert not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
+    })
+    ResponseEntity<Void> deactivate(@PathVariable("id") Long id);
+
+    @Operation(summary = "Permanently delete alert", description = "Deletes the rule permanently while preserving generated notifications as historical records.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Alert rule permanently deleted", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators can delete alert rules", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Alert not found in the active company", content = @Content)
     })
     ResponseEntity<?> delete(@PathVariable("id") Long id);
 }
