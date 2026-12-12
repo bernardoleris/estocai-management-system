@@ -3,20 +3,20 @@ package br.com.system.services;
 import br.com.system.data.dto.request.ClientRequestDTO;
 import br.com.system.data.dto.response.AddressResponseDTO;
 import br.com.system.data.dto.response.ClientResponseDTO;
-import br.com.system.data.dto.response.UserEntityResponseDTO;
 import br.com.system.enums.DocumentType;
 import br.com.system.exception.BusinessException;
+import br.com.system.exception.ConflictException;
 import br.com.system.exception.DuplicateResourceException;
 import br.com.system.exception.ResourceNotFoundException;
 import br.com.system.mapper.ObjectMapper;
 import br.com.system.model.Address;
 import br.com.system.model.Client;
-import br.com.system.model.UserEntity;
 import br.com.system.repository.AddressRepository;
 import br.com.system.repository.ClientRepository;
 import br.com.system.repository.CompanyRepository;
-import br.com.system.repository.UserEntityRepository;
+import br.com.system.repository.SaleRepository;
 import br.com.system.security.CurrentCompany;
+import br.com.system.security.OperationAuthorization;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,24 +29,24 @@ public class ClientServices {
 
     private final ClientRepository clientRepository;
 
-    private final UserEntityRepository userRepository;
-
     private final AddressRepository addressRepository;
 
     private final CompanyRepository companyRepository;
+
+    private final SaleRepository saleRepository;
 
     private final CurrentCompany currentCompany;
 
     public ClientServices(
             ClientRepository clientRepository,
-            UserEntityRepository userRepository,
             AddressRepository addressRepository,
             CompanyRepository companyRepository,
+            SaleRepository saleRepository,
             CurrentCompany currentCompany) {
         this.clientRepository = clientRepository;
-        this.userRepository = userRepository;
         this.addressRepository = addressRepository;
         this.companyRepository = companyRepository;
+        this.saleRepository = saleRepository;
         this.currentCompany = currentCompany;
     }
 
@@ -72,20 +72,12 @@ public class ClientServices {
         validateDocumentNumber(dto);
 
         Long companyId = currentCompany.getId();
-        if (clientRepository.existsByCompanyIdAndUserEmail(companyId, dto.getEmail())) {
+        if (clientRepository.existsByCompanyIdAndEmail(companyId, dto.getEmail())) {
             throw new DuplicateResourceException("Email already registered!");
         }
         if (clientRepository.existsByCompanyIdAndDocumentNumber(companyId, dto.getDocumentNumber())) {
             throw new DuplicateResourceException("Document number already registered!");
         }
-
-        // cria o UserEntity
-        UserEntity user = new UserEntity();
-        user.setFirstName(dto.getFirstName());
-        user.setLastName(dto.getLastName());
-        user.setEmail(dto.getEmail());
-        user.setPhone(dto.getPhone());
-        userRepository.save(user);
 
         // cria o endereço se foi informado
         Address address = null;
@@ -98,7 +90,8 @@ public class ClientServices {
 
         // cria o client
         Client entity = new Client();
-        entity.setUser(user);
+        applyContactFields(entity, dto);
+        entity.setActive(true);
         entity.setDocumentType(dto.getDocumentType());
         entity.setDocumentNumber(dto.getDocumentNumber());
         entity.setBirthDate(dto.getBirthDate());
@@ -113,12 +106,10 @@ public class ClientServices {
         logger.info("Updating one client!");
 
         Client entity = findEntityById(id);
-        UserEntity user = entity.getUser();
-
         validateDocumentNumber(dto);
 
         Long companyId = currentCompany.getId();
-        if (clientRepository.existsByCompanyIdAndUserEmailAndIdNot(companyId, dto.getEmail(), id)) {
+        if (clientRepository.existsByCompanyIdAndEmailAndIdNot(companyId, dto.getEmail(), id)) {
             throw new DuplicateResourceException("Email already registered!");
         }
 
@@ -127,12 +118,7 @@ public class ClientServices {
             throw new DuplicateResourceException("Document number already registered!");
         }
 
-        user.setFirstName(dto.getFirstName());
-        user.setLastName(dto.getLastName());
-        user.setEmail(dto.getEmail());
-        user.setPhone(dto.getPhone());
-        userRepository.save(user);
-
+        applyContactFields(entity, dto);
         entity.setDocumentType(dto.getDocumentType());
         entity.setDocumentNumber(dto.getDocumentNumber());
         entity.setBirthDate(dto.getBirthDate());
@@ -142,12 +128,38 @@ public class ClientServices {
 
     @Transactional
     public void toggleActive(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Toggling client active status!");
 
         Client entity = findEntityById(id);
-        UserEntity user = entity.getUser();
-        user.setActive(!user.getActive());
-        userRepository.save(user);
+        entity.setActive(!Boolean.TRUE.equals(entity.getActive()));
+        clientRepository.save(entity);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
+        Long companyId = currentCompany.getId();
+        Client client = clientRepository.findByIdAndCompanyIdForUpdate(id, companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No client found for this ID!"));
+
+        if (saleRepository.existsByClientIdAndCompanyIdNot(id, companyId)) {
+            throw new ConflictException("CLIENT_DATA_INTEGRITY_CONFLICT", "Client has sale references outside the active company and cannot be deleted.");
+        }
+        if (saleRepository.existsByCompanyIdAndClientId(companyId, id)) {
+            throw new ConflictException("CLIENT_HAS_SALES", "Client has sales history and cannot be deleted; deactivate it instead.");
+        }
+
+        Address address = client.getAddress();
+        if (address != null && !java.util.Objects.equals(address.getCompany().getId(), companyId)) {
+            throw new ConflictException("CLIENT_DATA_INTEGRITY_CONFLICT", "Client address belongs to another company and cannot be removed.");
+        }
+
+        clientRepository.delete(client);
+        clientRepository.flush();
+        if (address != null) {
+            addressRepository.delete(address);
+        }
     }
 
     // ─── Métodos internos ─────────────────────────────────────────────────────
@@ -174,6 +186,13 @@ public class ClientServices {
         address.setZipCode(dto.getAddress().getZipCode());
     }
 
+    private void applyContactFields(Client entity, ClientRequestDTO dto) {
+        entity.setFirstName(dto.getFirstName());
+        entity.setLastName(dto.getLastName());
+        entity.setEmail(dto.getEmail());
+        entity.setPhone(dto.getPhone());
+    }
+
     private Client findEntityById(Long id) {
         return clientRepository.findByIdAndCompanyId(id, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No client found for this ID!"));
@@ -186,9 +205,11 @@ public class ClientServices {
         dto.setDocumentNumber(entity.getDocumentNumber());
         dto.setBirthDate(entity.getBirthDate());
 
-        if (entity.getUser() != null) {
-            dto.setUser(ObjectMapper.parseObject(entity.getUser(), UserEntityResponseDTO.class));
-        }
+        dto.setFirstName(entity.getFirstName());
+        dto.setLastName(entity.getLastName());
+        dto.setEmail(entity.getEmail());
+        dto.setPhone(entity.getPhone());
+        dto.setActive(entity.getActive());
 
         if (entity.getAddress() != null) {
             dto.setAddress(ObjectMapper.parseObject(entity.getAddress(), AddressResponseDTO.class));

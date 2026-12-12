@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -81,6 +82,27 @@ public class SecurityConfig {
                         .requestMatchers("/brands/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
                         .requestMatchers("/users/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
                         .requestMatchers("/alerts/assignees").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+
+                        // operações destrutivas exigem OWNER/ADMIN; exceções de rascunho/alerta
+                        // são validadas com titularidade no serviço.
+                        .requestMatchers(HttpMethod.DELETE, "/sales/*/items/**")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")
+                        .requestMatchers(HttpMethod.DELETE, "/products/**", "/clients/**", "/stock-movements/**", "/sales/**")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/products/*/toggle-active", "/clients/*/toggle-active")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/sales/*/cancel")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")
+                        .requestMatchers(HttpMethod.POST, "/alerts/**")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/alerts/**")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/alerts/*/activate")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/alerts/*/deactivate")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")
+                        .requestMatchers(HttpMethod.DELETE, "/alerts/**")
+                        .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
 
                         // rotas do OWNER, ADMIN e OPERATOR
                         .requestMatchers("/products/**").hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")

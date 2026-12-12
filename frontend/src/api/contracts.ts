@@ -144,6 +144,7 @@ export interface ProductRequest {
 export interface NamedOption {
   id: number
   name: string
+  active: boolean
 }
 
 export interface SupplierOption {
@@ -164,16 +165,14 @@ export interface SupplierRequest {
 
 export interface Client {
   id: number
+  firstName: string
+  lastName: string
+  email: string
+  phone: string | null
+  active: boolean
   documentType: 'CPF' | 'CNPJ'
   documentNumber: string
   birthDate: string | null
-  user: {
-    firstName: string
-    lastName: string
-    email: string
-    phone: string | null
-    active: boolean
-  }
   address: ClientAddress | null
 }
 
@@ -295,7 +294,7 @@ export interface AlertAssignee {
 
 export interface StockNotification {
   id: number
-  alertId: number
+  alertId: number | null
   productId: number
   productName: string
   type: AlertType
@@ -336,6 +335,7 @@ export interface ProductWithoutSales {
 
 export interface ApiErrorBody {
   status?: number
+  code?: string
   message?: string
   details?: string
 }

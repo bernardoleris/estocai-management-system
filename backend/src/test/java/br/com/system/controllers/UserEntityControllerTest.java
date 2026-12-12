@@ -19,12 +19,12 @@ class UserEntityControllerTest extends AbstractIntegrationTest {
         given().auth().oauth2(defaultCompanyToken)
                 .when().get("/users")
                 .then().statusCode(200)
-                .body("id", contains(1, 2));
+                .body("id", contains(1));
 
         given().auth().oauth2(companyBToken)
                 .when().get("/users")
                 .then().statusCode(200)
-                .body("id", contains(10, 11));
+                .body("id", contains(10));
 
         given().auth().oauth2(defaultCompanyToken)
                 .when().get("/users/{id}", 10)

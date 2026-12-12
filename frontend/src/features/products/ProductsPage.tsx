@@ -5,6 +5,8 @@ import { useAuth } from '../../auth/useAuth'
 import { formatCurrency, formatShortDate } from '../../shared/formatters'
 import { useSearchParams } from 'react-router-dom'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
+import { DialogActionError } from '../../shared/ui/DialogActionError'
+import { localizeDeleteError } from '../../shared/errorMessages'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { ProductFormDialog } from './components/ProductFormDialog'
 import { fetchAllPages } from '../../shared/fetchAllPages'
@@ -62,6 +64,8 @@ export function ProductsPage() {
     updateListSearch({ page: String(Math.max(0, next)) })
   }, [pageNumber, updateListSearch])
   const [detailsProduct, setDetailsProduct] = useState<Product | null>(null)
+  const [deleteProduct, setDeleteProduct] = useState<Product | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const [productToDeactivate, setProductToDeactivate] = useState<Product | null>(null)
   const [changingProductId, setChangingProductId] = useState<number | null>(null)
   const referencesQueryKey = JSON.stringify([session?.companyId, referencesRetry])
@@ -101,8 +105,8 @@ export function ProductsPage() {
     if (!canManageReferences) return
     let current = true
     Promise.all([
-      request<NamedOption[]>('/categories'),
-      request<NamedOption[]>('/brands'),
+      request<NamedOption[]>('/categories/active'),
+      request<NamedOption[]>('/brands/active'),
     ])
       .then(([nextCategories, nextBrands]) => {
         if (!current) return
@@ -194,20 +198,39 @@ export function ProductsPage() {
     }
   }
 
+  async function permanentlyDeleteProduct() {
+    if (!deleteProduct) return
+    setChangingProductId(deleteProduct.id)
+    setDeleteError('')
+    setNotice('')
+    try {
+      await request<void>(`/products/${deleteProduct.id}`, { method: 'DELETE' })
+      setDeleteProduct(null)
+      setNotice('Produto excluído permanentemente.')
+      setPageNumber(0)
+      setReloadToken((value) => value + 1)
+    } catch (reason) {
+      setDeleteError(localizeDeleteError(reason, 'Não foi possível excluir o produto. Tente novamente.'))
+    } finally {
+      setChangingProductId(null)
+    }
+  }
+
   function productActions(product: Product) {
     return (
       <div className={cx('product-actions')}>
         <button className={cx('text-action')} type="button" onClick={() => setDetailsProduct(product)}>Detalhes</button>
         {canEditProducts && <>
           <button className={cx('text-action')} type="button" onClick={() => setFormProduct(product)}>Editar</button>
-          <button
+          {canManageReferences && <button
             className={cx('text-action', product.active && 'text-action-danger')}
             type="button"
             disabled={changingProductId === product.id}
             onClick={() => product.active ? setProductToDeactivate(product) : void toggleProduct(product)}
           >
             {changingProductId === product.id ? 'Atualizando…' : product.active ? 'Desativar' : 'Reativar'}
-          </button>
+          </button>}
+          {canManageReferences && <button className={cx('text-action', 'text-action-danger')} type="button" onClick={() => setDeleteProduct(product)}>Excluir</button>}
         </>}
       </div>
     )
@@ -347,6 +370,13 @@ export function ProductsPage() {
           <h2 id="deactivate-title">Desativar produto?</h2>
           <p id="deactivate-description"><strong>{productToDeactivate.name}</strong> deixará de aparecer nas novas vendas. Você pode reativá-lo depois.</p>
           <DialogFooter><button className={cx('button-secondary')} type="button" onClick={() => setProductToDeactivate(null)}>Cancelar</button><button className={cx('button-primary button-danger product-deactivate-confirm')} type="button" aria-busy={changingProductId === productToDeactivate.id || undefined} disabled={changingProductId === productToDeactivate.id} onClick={() => void toggleProduct(productToDeactivate)}>{changingProductId === productToDeactivate.id ? 'Desativando…' : 'Desativar produto'}</button></DialogFooter>
+      </Dialog>}
+      {deleteProduct && <Dialog labelledBy="product-delete-title" describedBy="product-delete-description" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => { setDeleteProduct(null); setDeleteError('') }}>
+        <DialogConfirmationIcon>!</DialogConfirmationIcon>
+        <h2 id="product-delete-title">Excluir produto definitivamente?</h2>
+        <p id="product-delete-description"><strong>{deleteProduct.name}</strong> só pode ser excluído se não houver vendas, movimentações de estoque ou alertas vinculados. Com histórico, desative o produto para preservá-lo.</p>
+        {deleteError && <DialogActionError message={deleteError} />}
+        <DialogFooter><button className={cx('button-secondary')} type="button" disabled={changingProductId === deleteProduct.id} onClick={() => { setDeleteProduct(null); setDeleteError('') }}>Fechar</button><button className={cx('button-primary button-danger product-deactivate-confirm')} type="button" aria-busy={changingProductId === deleteProduct.id || undefined} disabled={changingProductId === deleteProduct.id} onClick={() => void permanentlyDeleteProduct()}>{changingProductId === deleteProduct.id ? 'Excluindo…' : deleteError ? 'Tentar novamente' : 'Excluir produto'}</button></DialogFooter>
       </Dialog>}
     </section>
   )

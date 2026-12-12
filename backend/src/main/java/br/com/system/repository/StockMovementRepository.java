@@ -15,4 +15,8 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
     Page<StockMovement> findByCompanyIdAndType(Long companyId, MovementType type, Pageable pageable);
     Optional<StockMovement> findByIdAndCompanyId(Long id, Long companyId);
     Optional<StockMovement> findBySaleIdAndCompanyId(Long saleId, Long companyId);
+
+    boolean existsBySupplierIdAndCompanyId(Long supplierId, Long companyId);
+
+    boolean existsBySupplierIdAndCompanyIdNot(Long supplierId, Long companyId);
 }

@@ -7,11 +7,15 @@ import br.com.system.model.Sale;
 import br.com.system.repository.ProductRepository;
 import br.com.system.repository.SaleRepository;
 import br.com.system.security.CurrentCompany;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -28,6 +32,17 @@ class SaleItemServicesTest {
     @Mock private StockMovementServices stockMovementServices;
     @Mock private CurrentCompany currentCompany;
     @InjectMocks private SaleItemServices saleItemServices;
+
+    @BeforeEach
+    void authenticateAsAdministrator() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("admin", null, "ROLE_ADMIN"));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void shouldDecreaseStockRecalculateSaleAndSynchronizeMovementForCompletedSaleItem() {

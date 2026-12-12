@@ -23,6 +23,10 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     Optional<Sale> findByIdAndCompanyId(Long id, Long companyId);
 
+    boolean existsByCompanyIdAndClientId(Long companyId, Long clientId);
+
+    boolean existsByClientIdAndCompanyIdNot(Long clientId, Long companyId);
+
     // Daily sales buckets include the full calendar date so ranges crossing years remain distinct.
     @Query("SELECT FUNCTION('YEAR', s.date), FUNCTION('MONTH', s.date), FUNCTION('DAY', s.date), COUNT(s) " +
             "FROM Sale s WHERE s.company.id = :companyId AND s.date BETWEEN :start AND :end AND s.status = 'COMPLETED' " +

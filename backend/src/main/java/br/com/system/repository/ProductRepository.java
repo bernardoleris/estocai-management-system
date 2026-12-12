@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
@@ -25,6 +26,20 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> findByCompanyIdAndSupplierIdAndActiveTrue(Long companyId, Long supplierId, Pageable pageable);
 
     Optional<Product> findByIdAndCompanyId(Long id, Long companyId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Product p SET p.supplier = null WHERE p.company.id = :companyId AND p.supplier.id = :supplierId")
+    int clearSupplierForCompany(@Param("companyId") Long companyId, @Param("supplierId") Long supplierId);
+
+    boolean existsByCompanyIdAndCategoryId(Long companyId, Long categoryId);
+
+    boolean existsByCompanyIdAndBrandId(Long companyId, Long brandId);
+
+    boolean existsBySupplierIdAndCompanyIdNot(Long supplierId, Long companyId);
+
+    boolean existsByCategoryIdAndCompanyIdNot(Long categoryId, Long companyId);
+
+    boolean existsByBrandIdAndCompanyIdNot(Long brandId, Long companyId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT product FROM Product product WHERE product.id = :id AND product.company.id = :companyId")

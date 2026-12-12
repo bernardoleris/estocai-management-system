@@ -6,12 +6,14 @@ export const API_BASE_URL = (configuredBaseUrl || 'http://localhost:8080').repla
 export class ApiError extends Error {
   readonly status: number
   readonly details?: string
+  readonly code?: string
 
-  constructor(message: string, status: number, details?: string) {
+  constructor(message: string, status: number, details?: string, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.details = details
+    this.code = code
   }
 }
 
@@ -74,7 +76,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const payload: unknown = await response.json().catch(() => undefined)
   if (!response.ok) {
     const body = payload as ApiErrorBody | undefined
-    throw new ApiError(body?.message || 'Ocorreu um erro ao processar sua solicitação.', response.status, body?.details)
+    throw new ApiError(body?.message || 'Ocorreu um erro ao processar sua solicitação.', response.status, body?.details, body?.code)
   }
   return normalizePagePayload(payload) as T
 }

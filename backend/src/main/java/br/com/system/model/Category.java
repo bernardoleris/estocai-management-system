@@ -25,7 +25,15 @@ public class Category implements Serializable {
     @Column(name = "name", nullable = false, length = 80)
     private String name;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active = true;
+
     @ManyToOne
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
+
+    @PrePersist
+    public void prePersist() {
+        if (this.active == null) this.active = true;
+    }
 }

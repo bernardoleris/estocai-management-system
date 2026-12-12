@@ -14,6 +14,7 @@ public class CategoryResponseDTO implements Serializable {
 
     private Long id;
     private String name;
+    private Boolean active;
 
     public CategoryResponseDTO() {}
 }

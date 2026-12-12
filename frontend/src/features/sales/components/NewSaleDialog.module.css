@@ -294,6 +294,17 @@
   margin: 14px 0;
 }
 
+.inactiveClientNotice {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, var(--line));
+  border-radius: 8px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: var(--type-caption);
+  line-height: 1.45;
+}
+
 .featureScope :global(.sale-fields label) {
   display: grid;
   min-width: 0;

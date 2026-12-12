@@ -17,8 +17,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@Tag(name = "Client", description = "Endpoints for client management.")
+@Tag(name = "Client", description = "Endpoints for company-scoped commercial client records.")
 public interface ClientApi {
+    @Operation(summary = "Delete client", description = "Permanently deletes a client without sales and removes the client's exclusive address.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Client deleted", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Client not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Client has sales or an integrity conflict", content = @Content)
+    })
+    ResponseEntity<Void> delete(@PathVariable("id") Long id);
+
     @Operation(summary = "List clients", description = "Returns all clients paginated.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Clients found", content = @Content),
@@ -61,7 +69,7 @@ public interface ClientApi {
     })
     ClientResponseDTO update(@PathVariable("id") Long id, @RequestBody ClientRequestDTO client);
 
-    @Operation(summary = "Toggle client active flag", description = "Toggles the active flag for the client.")
+    @Operation(summary = "Toggle client active flag", description = "Toggles the commercial status of the client. This does not change any system account.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Client updated successfully", content = @Content),
             @ApiResponse(responseCode = "404", description = "Client not found", content = @Content),

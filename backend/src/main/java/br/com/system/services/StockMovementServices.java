@@ -10,6 +10,7 @@ import br.com.system.exception.ResourceNotFoundException;
 import br.com.system.model.*;
 import br.com.system.repository.*;
 import br.com.system.security.CurrentCompany;
+import br.com.system.security.OperationAuthorization;
 import br.com.system.security.TenantPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -127,6 +128,7 @@ public class StockMovementServices {
 
     @Transactional
     public void delete(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Deleting one stock movement!");
 
         StockMovement entity = findMovement(id);

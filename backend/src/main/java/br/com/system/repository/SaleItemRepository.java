@@ -16,7 +16,13 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
     Optional<SaleItem> findByIdAndSaleIdAndSaleCompanyId(Long id, Long saleId, Long companyId);
     List<SaleItem> findBySaleId(Long saleId);
 
-    boolean existsByProductId(Long productId);
+    @Query("SELECT CASE WHEN COUNT(si) > 0 THEN true ELSE false END FROM SaleItem si " +
+            "WHERE si.product.id = :productId AND si.sale.company.id = :companyId")
+    boolean existsByProductIdAndCompanyId(@Param("productId") Long productId, @Param("companyId") Long companyId);
+
+    @Query("SELECT CASE WHEN COUNT(si) > 0 THEN true ELSE false END FROM SaleItem si " +
+            "WHERE si.product.id = :productId AND si.sale.company.id <> :companyId")
+    boolean existsByProductIdAndCompanyIdNot(@Param("productId") Long productId, @Param("companyId") Long companyId);
 
     // produtos mais vendidos
     @Query("SELECT si.product.id, si.product.name, SUM(si.quantity) as total " +

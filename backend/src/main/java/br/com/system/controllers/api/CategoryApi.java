@@ -23,6 +23,9 @@ public interface CategoryApi {
     })
     List<CategoryResponseDTO> findAll();
 
+    @Operation(summary = "List active categories", description = "Returns active categories available for product classification.")
+    List<CategoryResponseDTO> findActive();
+
     @Operation(summary = "Get category by id", description = "Returns the category for the informed id.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Category found",
@@ -54,8 +57,17 @@ public interface CategoryApi {
     @Operation(summary = "Delete category", description = "Deletes the category.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Category deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Category has linked products", content = @Content),
             @ApiResponse(responseCode = "404", description = "Category not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     ResponseEntity<?> delete(@PathVariable("id") Long id);
+
+    @Operation(summary = "Toggle category status", description = "Activates or deactivates a category only when no products are linked.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Category status changed", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Category not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Category has linked products", content = @Content)
+    })
+    ResponseEntity<Void> toggleActive(@PathVariable("id") Long id);
 }

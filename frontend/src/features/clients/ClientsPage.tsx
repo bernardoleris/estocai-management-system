@@ -3,6 +3,8 @@ import { ApiError, jsonBody } from '../../api/http'
 import type { Client, ClientAddress, ClientRequest, Page } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
+import { DialogActionError } from '../../shared/ui/DialogActionError'
+import { localizeDeleteError } from '../../shared/errorMessages'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { formatDocument } from '../../shared/formatters'
 import { formatBrazilianPhone, phoneDigits } from '../../shared/phone'
@@ -20,12 +22,16 @@ function formatPhone(value: string | null) {
 
 export function ClientsPage() {
   const { request, session } = useAuth()
+  const canManageClientStatus = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN'
   const [pageNumber, setPageNumber] = useState(0)
   const [actionError, setActionError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   const [notice, setNotice] = useState('')
   const [editingClient, setEditingClient] = useState<Client | null | undefined>(undefined)
   const [statusClient, setStatusClient] = useState<Client | null>(null)
+  const [deleteClient, setDeleteClient] = useState<Client | null>(null)
   const [savingStatus, setSavingStatus] = useState(false)
+  const [savingDelete, setSavingDelete] = useState(false)
 
   const { data: page, error: loadError, loading, refresh } = useApiResource<Page<Client>>(
     request,
@@ -33,7 +39,7 @@ export function ClientsPage() {
     session?.companyId,
     'Não foi possível carregar os clientes.',
   )
-  const error = actionError || loadError
+  const error = loadError
 
   function retryLoad() {
     setActionError('')
@@ -46,7 +52,7 @@ export function ClientsPage() {
     setActionError('')
     try {
       await request<void>(`/clients/${statusClient.id}/toggle-active`, { method: 'PATCH' })
-      setNotice(`Cliente ${statusClient.user.active ? 'desativado' : 'ativado'} com sucesso.`)
+      setNotice(`Cliente ${statusClient.active ? 'desativado' : 'ativado'} com sucesso.`)
       setStatusClient(null)
       refresh()
     } catch (reason) {
@@ -54,6 +60,22 @@ export function ClientsPage() {
       setStatusClient(null)
     } finally {
       setSavingStatus(false)
+    }
+  }
+
+  async function permanentlyDeleteClient() {
+    if (!deleteClient) return
+    setSavingDelete(true)
+    setDeleteError('')
+    try {
+      await request<void>(`/clients/${deleteClient.id}`, { method: 'DELETE' })
+      setNotice('Cliente excluído permanentemente.')
+      setDeleteClient(null)
+      refresh()
+    } catch (reason) {
+      setDeleteError(localizeDeleteError(reason, 'Não foi possível excluir o cliente. Tente novamente.'))
+    } finally {
+      setSavingDelete(false)
     }
   }
 
@@ -73,6 +95,7 @@ export function ClientsPage() {
 
     {notice && <div className={styles.notice} role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">×</button></div>}
     {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => retryLoad()}>Tentar novamente</button></div>}
+    {actionError && <div className="form-alert page-alert" role="alert">{actionError}<button type="button" onClick={() => setActionError('')}>Fechar</button></div>}
 
     <section className="data-card" aria-labelledby="clients-list-title">
       <div className="data-card-header">
@@ -85,19 +108,19 @@ export function ClientsPage() {
           <table className={styles.table}>
             <thead><tr><th>Cliente</th><th>Documento</th><th>E-mail</th><th>Telefone</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
             <tbody>{page.content.map((client) => <tr key={client.id}>
-              <td><strong>{client.user.firstName} {client.user.lastName}</strong></td>
+              <td><strong>{client.firstName} {client.lastName}</strong></td>
               <td>{client.documentType} · {formatDocument(client.documentType, client.documentNumber)}</td>
-              <td>{client.user.email}</td>
-              <td>{formatPhone(client.user.phone)}</td>
-              <td><span className={`${styles.status} ${client.user.active ? styles.active : styles.inactive}`}>{client.user.active ? 'Ativo' : 'Inativo'}</span></td>
-              <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button><button className={`text-action ${client.user.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.user.active ? 'Desativar' : 'Ativar'}</button></div></td>
+              <td>{client.email}</td>
+              <td>{formatPhone(client.phone)}</td>
+              <td><span className={`${styles.status} ${client.active ? styles.active : styles.inactive}`}>{client.active ? 'Ativo' : 'Inativo'}</span></td>
+              <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button>{canManageClientStatus && <><button className={`text-action ${client.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteClient(client)}>Excluir</button></>}</div></td>
             </tr>)}</tbody>
           </table>
         </div>
         <div className={styles.mobileList}>{page.content.map((client) => <article className={styles.mobileRow} key={client.id}>
-          <div className={styles.mobileIdentity}><strong>{client.user.firstName} {client.user.lastName}</strong><span>{client.documentType} · {formatDocument(client.documentType, client.documentNumber)}</span><a href={`mailto:${client.user.email}`}>{client.user.email}</a><span>{formatPhone(client.user.phone)}</span></div>
-          <span className={`${styles.status} ${client.user.active ? styles.active : styles.inactive}`}>{client.user.active ? 'Ativo' : 'Inativo'}</span>
-          <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button><button className={`text-action ${client.user.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.user.active ? 'Desativar' : 'Ativar'}</button></div>
+          <div className={styles.mobileIdentity}><strong>{client.firstName} {client.lastName}</strong><span>{client.documentType} · {formatDocument(client.documentType, client.documentNumber)}</span><a href={`mailto:${client.email}`}>{client.email}</a><span>{formatPhone(client.phone)}</span></div>
+          <span className={`${styles.status} ${client.active ? styles.active : styles.inactive}`}>{client.active ? 'Ativo' : 'Inativo'}</span>
+          <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button>{canManageClientStatus && <><button className={`text-action ${client.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteClient(client)}>Excluir</button></>}</div>
         </article>)}</div>
         <div className={styles.pagination}>
           <span>{page?.totalElements ? `Página ${pageNumber + 1} de ${totalPages}` : 'Nenhum cliente'}</span>
@@ -114,20 +137,27 @@ export function ClientsPage() {
     })} />}
 
     {statusClient && <Dialog labelledBy="client-status-title" describedBy="client-status-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingStatus} closeOnEscape={!savingStatus} onClose={() => setStatusClient(null)}>
-      <DialogConfirmationIcon>{statusClient.user.active ? '!' : '✓'}</DialogConfirmationIcon>
-      <h2 id="client-status-title">{statusClient.user.active ? 'Desativar cliente?' : 'Ativar cliente?'}</h2>
-      <p id="client-status-description"><strong>{statusClient.user.firstName} {statusClient.user.lastName}</strong> {statusClient.user.active ? 'não poderá ser selecionado em novas vendas.' : 'voltará a ficar disponível para novas vendas.'}</p>
-      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusClient(null)}>Cancelar</button><button className={`button-primary ${statusClient.user.active ? 'button-danger' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusClient.user.active ? 'Desativar cliente' : 'Ativar cliente'}</button></DialogFooter>
+      <DialogConfirmationIcon>{statusClient.active ? '!' : '✓'}</DialogConfirmationIcon>
+      <h2 id="client-status-title">{statusClient.active ? 'Desativar cliente?' : 'Ativar cliente?'}</h2>
+      <p id="client-status-description"><strong>{statusClient.firstName} {statusClient.lastName}</strong> {statusClient.active ? 'não poderá ser selecionado em novas vendas.' : 'voltará a ficar disponível para novas vendas.'}</p>
+      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusClient(null)}>Cancelar</button><button className={`button-primary ${statusClient.active ? 'button-danger' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusClient.active ? 'Desativar cliente' : 'Ativar cliente'}</button></DialogFooter>
+    </Dialog>}
+    {deleteClient && <Dialog labelledBy="client-delete-title" describedBy="client-delete-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingDelete} closeOnEscape={!savingDelete} onClose={() => { setDeleteClient(null); setDeleteError('') }}>
+      <DialogConfirmationIcon>!</DialogConfirmationIcon>
+      <h2 id="client-delete-title">Excluir cliente definitivamente?</h2>
+      <p id="client-delete-description"><strong>{deleteClient.firstName} {deleteClient.lastName}</strong> só pode ser excluído se não houver vendas. {deleteClient.address ? 'O endereço associado também será removido.' : ''} Se houver vendas, desative o cadastro para preservar o histórico.</p>
+      {deleteError && <DialogActionError message={deleteError} />}
+      <DialogFooter><button className="button-secondary" type="button" disabled={savingDelete} onClick={() => { setDeleteClient(null); setDeleteError('') }}>Fechar</button><button className="button-primary button-danger" type="button" aria-busy={savingDelete || undefined} disabled={savingDelete} onClick={() => void permanentlyDeleteClient()}>{savingDelete ? 'Excluindo…' : deleteError ? 'Tentar novamente' : 'Excluir cliente'}</button></DialogFooter>
     </Dialog>}
   </section>
 }
 
 function ClientForm({ client, onClose, onSaved }: { client: Client | null; onClose: () => void; onSaved: (created: boolean) => void }) {
   const { request } = useAuth()
-  const [firstName, setFirstName] = useState(client?.user.firstName ?? '')
-  const [lastName, setLastName] = useState(client?.user.lastName ?? '')
-  const [email, setEmail] = useState(client?.user.email ?? '')
-  const [phone, setPhone] = useState(client?.user.phone ?? '')
+  const [firstName, setFirstName] = useState(client?.firstName ?? '')
+  const [lastName, setLastName] = useState(client?.lastName ?? '')
+  const [email, setEmail] = useState(client?.email ?? '')
+  const [phone, setPhone] = useState(client?.phone ?? '')
   const [documentType, setDocumentType] = useState<Client['documentType']>(client?.documentType ?? 'CPF')
   const [documentNumber, setDocumentNumber] = useState(client?.documentNumber ?? '')
   const [birthDate, setBirthDate] = useState(client?.birthDate ?? '')

@@ -23,6 +23,9 @@ public interface BrandApi {
     })
     List<BrandResponseDTO> findAll();
 
+    @Operation(summary = "List active brands", description = "Returns active brands available for product classification.")
+    List<BrandResponseDTO> findActive();
+
     @Operation(summary = "Get brand by id", description = "Returns the brand for the informed id.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Brand found",
@@ -54,8 +57,17 @@ public interface BrandApi {
     @Operation(summary = "Delete brand", description = "Deletes the brand.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Brand deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Brand has linked products", content = @Content),
             @ApiResponse(responseCode = "404", description = "Brand not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     ResponseEntity<?> delete(@PathVariable("id") Long id);
+
+    @Operation(summary = "Toggle brand status", description = "Activates or deactivates a brand only when no products are linked.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Brand status changed", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Brand not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Brand has linked products", content = @Content)
+    })
+    ResponseEntity<Void> toggleActive(@PathVariable("id") Long id);
 }

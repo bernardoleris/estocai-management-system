@@ -17,10 +17,14 @@ public class ClientResponseDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
+    private String firstName;
+    private String lastName;
+    private String email;
+    private String phone;
+    private Boolean active;
     private DocumentType documentType;
     private String documentNumber;
     private LocalDate birthDate;
-    private UserEntityResponseDTO user;
     private AddressResponseDTO address;
 
     public ClientResponseDTO() {}

@@ -76,31 +76,6 @@ VALUES (
     1
 );
 
-INSERT INTO tb_user (
-    id,
-    first_name,
-    last_name,
-    email,
-    phone,
-    active,
-    account_non_expired,
-    account_non_locked,
-    credentials_non_expired,
-    created_at
-)
-VALUES (
-    2,
-    'Client',
-    'Test',
-    'client@test.com',
-    '11988888888',
-    true,
-    true,
-    true,
-    true,
-    NOW()
-);
-
-INSERT INTO client (id, user_id, document_type, document_number, birth_date, address_id, company_id)
-VALUES (1, 2, 'CPF', '12345678901', '1990-01-01', NULL,
+INSERT INTO client (id, first_name, last_name, email, phone, active, document_type, document_number, birth_date, address_id, company_id)
+VALUES (1, 'Client', 'Test', 'client@test.com', '11988888888', true, 'CPF', '12345678901', '1990-01-01', NULL,
         (SELECT id FROM company WHERE slug = 'default'));

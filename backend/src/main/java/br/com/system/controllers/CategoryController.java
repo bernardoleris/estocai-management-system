@@ -28,6 +28,12 @@ public class CategoryController implements CategoryApi {
         return service.findAll();
     }
 
+    @GetMapping(value = "/active", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Override
+    public List<CategoryResponseDTO> findActive() {
+        return service.findActive();
+    }
+
     @GetMapping(
             value = "/{id}",
             produces = MediaType.APPLICATION_JSON_VALUE
@@ -62,6 +68,13 @@ public class CategoryController implements CategoryApi {
     @Override
     public ResponseEntity<?> delete(@PathVariable("id") Long id) {
         service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/toggle-active")
+    @Override
+    public ResponseEntity<Void> toggleActive(@PathVariable Long id) {
+        service.toggleActive(id);
         return ResponseEntity.noContent().build();
     }
 }

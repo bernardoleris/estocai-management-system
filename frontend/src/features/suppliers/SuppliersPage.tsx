@@ -3,6 +3,8 @@ import { ApiError, jsonBody } from '../../api/http'
 import type { Page, SupplierOption, SupplierRequest } from '../../api/contracts'
 import { useAuth } from '../../auth/useAuth'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
+import { DialogActionError } from '../../shared/ui/DialogActionError'
+import { localizeDeleteError } from '../../shared/errorMessages'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { formatCnpj } from '../../shared/formatters'
 import { useApiResource } from '../../shared/useApiResource'
@@ -18,10 +20,13 @@ export function SuppliersPage() {
   const [pageNumber, setPageNumber] = useState(0)
   const [status, setStatus] = useState<SupplierStatus>('')
   const [actionError, setActionError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState<SupplierOption | null | undefined>(undefined)
   const [statusSupplier, setStatusSupplier] = useState<SupplierOption | null>(null)
+  const [deleteSupplier, setDeleteSupplier] = useState<SupplierOption | null>(null)
   const [savingStatus, setSavingStatus] = useState(false)
+  const [savingDelete, setSavingDelete] = useState(false)
 
   const base = status === 'active' ? '/suppliers/active' : status === 'disabled' ? '/suppliers/disabled' : '/suppliers'
   const { data: page, error: loadError, loading, refresh } = useApiResource<Page<SupplierOption>>(
@@ -30,7 +35,7 @@ export function SuppliersPage() {
     session?.companyId,
     'Não foi possível carregar os fornecedores.',
   )
-  const error = actionError || loadError
+  const error = loadError
 
   function retryLoad() {
     setActionError('')
@@ -60,6 +65,22 @@ export function SuppliersPage() {
     }
   }
 
+  async function permanentlyDeleteSupplier() {
+    if (!deleteSupplier) return
+    setSavingDelete(true)
+    setDeleteError('')
+    try {
+      await request<void>(`/suppliers/${deleteSupplier.id}`, { method: 'DELETE' })
+      setNotice('Fornecedor excluído. Os produtos associados continuam cadastrados sem fornecedor.')
+      setDeleteSupplier(null)
+      refresh()
+    } catch (reason) {
+      setDeleteError(localizeDeleteError(reason, 'Não foi possível excluir o fornecedor. Tente novamente.'))
+    } finally {
+      setSavingDelete(false)
+    }
+  }
+
   const totalPages = page?.totalPages ?? 0
 
   return <section className={styles.page}>
@@ -70,6 +91,7 @@ export function SuppliersPage() {
 
     {notice && <div className={styles.notice} role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">×</button></div>}
     {error && <div className="form-alert page-alert" role="alert">{error}<button type="button" onClick={() => retryLoad()}>Tentar novamente</button></div>}
+    {actionError && <div className="form-alert page-alert" role="alert">{actionError}<button type="button" onClick={() => setActionError('')}>Fechar</button></div>}
 
     <section className="data-card" aria-labelledby="suppliers-list-title">
       <div className={`data-card-header ${styles.cardHeader}`}>
@@ -86,13 +108,13 @@ export function SuppliersPage() {
           <tbody>{page.content.map((supplier) => <tr key={supplier.id}>
             <td><strong>{supplier.tradeName}</strong></td><td>{formatCnpj(supplier.cnpj)}</td><td>{supplier.email}</td><td>{formatBrazilianPhone(supplier.phone)}</td>
             <td><span className={`${styles.status} ${supplier.active ? styles.active : styles.inactive}`}>{supplier.active ? 'Ativo' : 'Inativo'}</span></td>
-            <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditing(supplier)}>Editar</button><button className={`text-action ${supplier.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusSupplier(supplier)}>{supplier.active ? 'Desativar' : 'Ativar'}</button></div></td>
+            <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditing(supplier)}>Editar</button><button className={`text-action ${supplier.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusSupplier(supplier)}>{supplier.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteSupplier(supplier)}>Excluir</button></div></td>
           </tr>)}</tbody>
         </table></div>
         <div className={styles.mobileList}>{page.content.map((supplier) => <article className={styles.mobileRow} key={supplier.id}>
           <div className={styles.mobileIdentity}><strong>{supplier.tradeName}</strong><span>CNPJ {formatCnpj(supplier.cnpj)}</span><a href={`mailto:${supplier.email}`}>{supplier.email}</a><a href={`tel:${phoneDigits(supplier.phone)}`}>{formatBrazilianPhone(supplier.phone)}</a></div>
           <span className={`${styles.status} ${supplier.active ? styles.active : styles.inactive}`}>{supplier.active ? 'Ativo' : 'Inativo'}</span>
-          <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditing(supplier)}>Editar</button><button className={`text-action ${supplier.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusSupplier(supplier)}>{supplier.active ? 'Desativar' : 'Ativar'}</button></div>
+          <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditing(supplier)}>Editar</button><button className={`text-action ${supplier.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusSupplier(supplier)}>{supplier.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteSupplier(supplier)}>Excluir</button></div>
         </article>)}</div>
         <div className={styles.pagination}><span>{page.totalElements ? `Página ${pageNumber + 1} de ${totalPages}` : 'Nenhum fornecedor'}</span><div><button className="button-secondary" type="button" disabled={loading || pageNumber === 0} onClick={() => setPageNumber((value) => Math.max(0, value - 1))}>Anterior</button><button className="button-secondary" type="button" disabled={loading || page.last || pageNumber + 1 >= totalPages} onClick={() => setPageNumber((value) => value + 1)}>Próxima</button></div></div>
       </> : <div className={styles.state}><span className={styles.emptyIcon} aria-hidden="true">▱</span><h3>{status === 'disabled' ? 'Nenhum fornecedor inativo' : status === 'active' ? 'Nenhum fornecedor ativo' : 'Nenhum fornecedor cadastrado'}</h3><p>{status ? 'Altere o filtro de situação para consultar outros fornecedores.' : 'Cadastre seus fornecedores para associá-los aos produtos e organizar o abastecimento.'}</p>{!status && <button className="button-secondary" type="button" onClick={() => setEditing(null)}>Cadastrar primeiro fornecedor</button>}</div>}
@@ -110,6 +132,13 @@ export function SuppliersPage() {
       <h2 id="supplier-status-title">{statusSupplier.active ? 'Desativar fornecedor?' : 'Ativar fornecedor?'}</h2>
       <p id="supplier-status-description"><strong>{statusSupplier.tradeName}</strong> {statusSupplier.active ? 'deixará de aparecer nas opções de fornecedor para novos produtos.' : 'voltará a aparecer nas opções de fornecedor para produtos.'}</p>
       <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusSupplier(null)}>Cancelar</button><button className={`button-primary ${statusSupplier.active ? 'button-danger' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusSupplier.active ? 'Desativar fornecedor' : 'Ativar fornecedor'}</button></DialogFooter>
+    </Dialog>}
+    {deleteSupplier && <Dialog labelledBy="supplier-delete-title" describedBy="supplier-delete-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingDelete} closeOnEscape={!savingDelete} onClose={() => { setDeleteSupplier(null); setDeleteError('') }}>
+      <DialogConfirmationIcon>!</DialogConfirmationIcon>
+      <h2 id="supplier-delete-title">Excluir fornecedor definitivamente?</h2>
+      <p id="supplier-delete-description"><strong>{deleteSupplier.tradeName}</strong> será removido. Os produtos vinculados continuarão cadastrados, mas deixarão de possuir este fornecedor. A exclusão será bloqueada se houver histórico de movimentações de estoque; nesse caso, desative o fornecedor.</p>
+      {deleteError && <DialogActionError message={deleteError} />}
+      <DialogFooter><button className="button-secondary" type="button" disabled={savingDelete} onClick={() => { setDeleteSupplier(null); setDeleteError('') }}>Fechar</button><button className="button-primary button-danger" type="button" aria-busy={savingDelete || undefined} disabled={savingDelete} onClick={() => void permanentlyDeleteSupplier()}>{savingDelete ? 'Excluindo…' : deleteError ? 'Tentar novamente' : 'Excluir fornecedor'}</button></DialogFooter>
     </Dialog>}
   </section>
 }

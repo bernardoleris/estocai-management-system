@@ -11,6 +11,7 @@ import br.com.system.repository.ProductRepository;
 import br.com.system.repository.SaleItemRepository;
 import br.com.system.repository.SaleRepository;
 import br.com.system.security.CurrentCompany;
+import br.com.system.security.OperationAuthorization;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,6 +67,7 @@ public class SaleItemServices {
         logger.info("Creating one sale item!");
 
         Sale sale = findSale(saleId);
+        authorizeDraftMutation(sale);
         SaleItem item = buildSaleItem(sale, dto);
 
         sale.getItems().add(item);
@@ -82,6 +84,7 @@ public class SaleItemServices {
 
         SaleItem item = findSaleItem(saleId, itemId);
         Sale sale = item.getSale();
+        authorizeDraftMutation(sale);
 
         restoreStockIfCompleted(sale, item);
         setSaleItemFields(item, dto);
@@ -98,6 +101,7 @@ public class SaleItemServices {
 
         SaleItem item = findSaleItem(saleId, itemId);
         Sale sale = item.getSale();
+        authorizeDraftMutation(sale);
 
         restoreStockIfCompleted(sale, item);
         sale.getItems().remove(item);
@@ -182,6 +186,14 @@ public class SaleItemServices {
     private Sale findSale(Long saleId) {
         return saleRepository.findByIdAndCompanyId(saleId, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No sale found for this ID!"));
+    }
+
+    private void authorizeDraftMutation(Sale sale) {
+        if (sale.getStatus() == SaleStatus.PENDING) {
+            OperationAuthorization.requireOwnerAdminOrOwnDraft(sale.getAdmin().getUser().getId());
+        } else {
+            OperationAuthorization.requireOwnerOrAdmin();
+        }
     }
 
     private SaleItem findSaleItem(Long saleId, Long itemId) {

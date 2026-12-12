@@ -193,6 +193,57 @@ class SaleControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldRejectInactiveClientOnSaleAndKeepHistoricalClientDetails() {
+        Long saleId = createSale("""
+                {
+                    "status": "PENDING",
+                    "paymentMethod": "PIX",
+                    "clientId": 1,
+                    "items": [{"productId": 1, "quantity": 1}]
+                }
+                """)
+                .statusCode(201)
+                .body("clientName", equalTo("Client Test"))
+                .extract().jsonPath().getLong("id");
+
+        given().auth().oauth2(ownerAccessToken())
+                .when().patch("/clients/{id}/toggle-active", 1)
+                .then().statusCode(204);
+
+        createSale("""
+                {
+                    "status": "PENDING",
+                    "paymentMethod": "PIX",
+                    "clientId": 1,
+                    "items": [{"productId": 1, "quantity": 1}]
+                }
+                """)
+                .statusCode(400)
+                .body("message", equalTo("Inactive clients cannot be associated with a sale!"));
+
+        given().auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                            "status": "PENDING",
+                            "paymentMethod": "PIX",
+                            "clientId": 1,
+                            "items": [{"productId": 1, "quantity": 1}]
+                        }
+                        """)
+                .when().put("/sales/{id}", saleId)
+                .then().statusCode(400)
+                .body("message", equalTo("Inactive clients cannot be associated with a sale!"));
+
+        given().auth().oauth2(ownerAccessToken())
+                .when().get("/sales/{id}", saleId)
+                .then().statusCode(200)
+                .body("clientId", equalTo(1))
+                .body("clientName", equalTo("Client Test"))
+                .body("clientDocumentNumber", equalTo("12345678901"));
+    }
+
+    @Test
     void shouldReturn400WhenDiscountExceedsItemsTotal() {
         createSale("""
                 {

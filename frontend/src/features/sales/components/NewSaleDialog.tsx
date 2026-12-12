@@ -23,6 +23,7 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
   const [cart, setCart] = useState<CartLine[]>([])
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PIX')
   const [clientId, setClientId] = useState('')
+  const [inactiveClientOnResume, setInactiveClientOnResume] = useState(false)
   const [discount, setDiscount] = useState('0')
   const [notes, setNotes] = useState('')
   const [loading, setLoading] = useState(true)
@@ -50,8 +51,11 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
         availableProducts = [...availableProducts, ...fetchedProducts.filter((product): product is Product => product !== null)]
       }
       setProducts(availableProducts)
-      setClients(clientPage.filter((client) => client.user.active))
+      setClients(clientPage.filter((client) => client.active))
       if (saleToResume) {
+        const hasActiveSelectedClient = saleToResume.clientId !== null
+          && clientPage.some((client) => client.id === saleToResume.clientId && client.active)
+        setInactiveClientOnResume(Boolean(saleToResume.clientId && !hasActiveSelectedClient))
         const lines = saleToResume.items.flatMap((item) => {
           const product = availableProducts.find((candidate) => candidate.id === item.productId)
           return product ? [{ product, quantity: item.quantity, unitPrice: item.unitPrice, itemDiscount: item.discount ?? 0 }] : []
@@ -59,7 +63,7 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
         setCart(lines)
         setStockShortfalls(Object.fromEntries(lines.filter((line) => line.quantity > line.product.quantity).map((line) => [line.product.id, line.product.quantity])))
         setPaymentMethod(saleToResume.paymentMethod)
-        setClientId(saleToResume.clientId ? String(saleToResume.clientId) : '')
+        setClientId(hasActiveSelectedClient ? String(saleToResume.clientId) : '')
         setDiscount(String(saleToResume.discount ?? 0))
         setNotes(saleToResume.notes ?? '')
         const missingNames = saleToResume.items.filter((item) => !availableProducts.some((product) => product.id === item.productId)).map((item) => item.productName)
@@ -206,7 +210,8 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
           <div className="sale-summary-column">
             <div className="cart-heading"><h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M3 4h2l2.1 11.1h10.8L20 8H6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="19" r="1.2" fill="currentColor"/><circle cx="17" cy="19" r="1.2" fill="currentColor"/></svg>Carrinho da venda</h3><span>{cart.reduce((count, line) => count + line.quantity, 0)} itens</span></div>
             <div className="cart-lines">{cart.length === 0 ? <div className="cart-empty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M3 4h2l2.1 11.1h10.8L20 8H6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="19" r="1.2" fill="currentColor"/><circle cx="17" cy="19" r="1.2" fill="currentColor"/></svg><strong>Seu carrinho está vazio</strong><small>Escolha um produto para começar.</small></div> : cart.map(({ product, quantity, unitPrice }) => <div className="cart-line" key={product.id}><div className="cart-line-main"><strong>{product.name}</strong><small>{formatCurrency.format(unitPrice)} cada · {product.quantity} un. disponíveis</small>{stockShortfalls[product.id] !== undefined && <small role="alert">Solicitadas: {quantity} un. · Disponíveis: {stockShortfalls[product.id]} un.</small>}</div><div className="quantity-control"><button aria-label={`Diminuir ${product.name}`} onClick={() => updateQuantity(product.id, quantity - 1)}>−</button><span>{quantity}</span><button aria-label={`Aumentar ${product.name}`} disabled={quantity >= product.quantity} onClick={() => updateQuantity(product.id, quantity + 1)}>＋</button></div><strong className="line-total">{formatCurrency.format(unitPrice * quantity)}</strong></div>)}</div>
-            <div className="sale-fields"><label>Cliente <ThemedSelect className="sale-field-select" label="Cliente" value={clientId} onChange={setClientId} disabled={catalogLoading} options={[{ value: '', label: catalogLoading ? 'Carregando clientes…' : 'Consumidor não identificado' }, ...clients.map((client) => ({ value: String(client.id), label: `${client.user.firstName} ${client.user.lastName} · ${formatDocument(client.documentType, client.documentNumber)}` }))]} /></label><label>Pagamento <ThemedSelect className="sale-field-select" label="Pagamento" value={paymentMethod} onChange={(value) => setPaymentMethod(value as PaymentMethod)} options={Object.entries(paymentLabels).map(([value, label]) => ({ value, label }))} /></label><label>Desconto (R$) <input name="discount" inputMode="decimal" type="number" min="0" max={subtotal} step="0.01" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label><label>Observação <input name="notes" maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Opcional" /></label></div>
+            {inactiveClientOnResume && <div className={styles.inactiveClientNotice} role="status">O cliente associado a este rascunho foi desativado. Escolha um cliente ativo ou mantenha “Consumidor não identificado” antes de salvar.</div>}
+            <div className="sale-fields"><label>Cliente <ThemedSelect className="sale-field-select" label="Cliente" value={clientId} onChange={setClientId} disabled={catalogLoading} options={[{ value: '', label: catalogLoading ? 'Carregando clientes…' : 'Consumidor não identificado' }, ...clients.map((client) => ({ value: String(client.id), label: `${client.firstName} ${client.lastName} · ${formatDocument(client.documentType, client.documentNumber)}` }))]} /></label><label>Pagamento <ThemedSelect className="sale-field-select" label="Pagamento" value={paymentMethod} onChange={(value) => setPaymentMethod(value as PaymentMethod)} options={Object.entries(paymentLabels).map(([value, label]) => ({ value, label }))} /></label><label>Desconto (R$) <input name="discount" inputMode="decimal" type="number" min="0" max={subtotal} step="0.01" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label><label>Observação <input name="notes" maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Opcional" /></label></div>
             <div className="sale-totals"><div><span>Subtotal</span><span>{formatCurrency.format(subtotal)}</span></div><div><span>Desconto</span><span>− {formatCurrency.format(discountValue)}</span></div><div className="grand-total"><strong>Total</strong><strong>{formatCurrency.format(total)}</strong></div></div>
           </div>
         </div>

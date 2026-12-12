@@ -142,7 +142,7 @@ public interface ProductApi {
     @Operation(summary = "Delete product", description = "Deletes the product if it has no linked records.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Product deleted successfully", content = @Content),
-            @ApiResponse(responseCode = "400", description = "Product has linked records", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Product has linked records", content = @Content),
             @ApiResponse(responseCode = "404", description = "Product not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })

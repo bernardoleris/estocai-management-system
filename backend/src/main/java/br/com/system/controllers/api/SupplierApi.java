@@ -19,6 +19,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @Tag(name = "Supplier", description = "Endpoints for supplier management.")
 public interface SupplierApi {
+    @Operation(summary = "Delete supplier", description = "Deletes a supplier when it has no stock movement history and clears its product links atomically.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Supplier deleted", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Supplier not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Supplier has movement history or an integrity conflict", content = @Content)
+    })
+    ResponseEntity<Void> delete(@PathVariable("id") Long id);
+
     @Operation(summary = "Create supplier", description = "Creates a new supplier.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Supplier created successfully",

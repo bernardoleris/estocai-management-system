@@ -5,6 +5,7 @@ import br.com.system.data.dto.request.SaleRequestDTO;
 import br.com.system.data.dto.response.SaleItemResponseDTO;
 import br.com.system.data.dto.response.SaleResponseDTO;
 import br.com.system.enums.SaleStatus;
+import br.com.system.exception.BusinessException;
 import br.com.system.exception.ResourceNotFoundException;
 import br.com.system.model.Administrator;
 import br.com.system.model.Client;
@@ -18,6 +19,7 @@ import br.com.system.repository.SaleRepository;
 import br.com.system.repository.CompanyRepository;
 import br.com.system.repository.CompanyMembershipRepository;
 import br.com.system.security.CurrentCompany;
+import br.com.system.security.OperationAuthorization;
 import br.com.system.security.TenantPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -125,6 +127,11 @@ public class SaleServices {
         logger.info("Updating one sale!");
 
         Sale entity = findSale(id);
+        if (entity.getStatus() == SaleStatus.PENDING) {
+            OperationAuthorization.requireOwnerAdminOrOwnDraft(entity.getAdmin().getUser().getId());
+        } else {
+            OperationAuthorization.requireOwnerOrAdmin();
+        }
         boolean wasCompleted = entity.getStatus() == SaleStatus.COMPLETED;
         restoreStockIfCompleted(entity);
         setSaleFields(entity, sale);
@@ -142,6 +149,11 @@ public class SaleServices {
         logger.info("Canceling one sale!");
 
         Sale entity = findSale(id);
+        if (entity.getStatus() == SaleStatus.PENDING) {
+            OperationAuthorization.requireOwnerAdminOrOwnDraft(entity.getAdmin().getUser().getId());
+        } else {
+            OperationAuthorization.requireOwnerOrAdmin();
+        }
         restoreStockIfCompleted(entity);
         stockMovementServices.removeFromSale(entity);
         entity.setStatus(SaleStatus.CANCELED);
@@ -150,6 +162,7 @@ public class SaleServices {
     }
 
     public void delete(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Deleting one sale!");
 
         Sale entity = findSale(id);
@@ -162,7 +175,7 @@ public class SaleServices {
 
     private void setSaleFields(Sale entity, SaleRequestDTO sale) {
         Administrator admin = findAdminFromToken();
-        Client client = sale.getClientId() != null ? findClient(sale.getClientId()) : null;
+        Client client = sale.getClientId() != null ? findActiveClient(sale.getClientId()) : null;
 
         entity.setAdmin(admin);
         entity.setClient(client);
@@ -279,6 +292,14 @@ public class SaleServices {
                 .orElseThrow(() -> new ResourceNotFoundException("No client found for this ID!"));
     }
 
+    private Client findActiveClient(Long clientId) {
+        Client client = findClient(clientId);
+        if (!Boolean.TRUE.equals(client.getActive())) {
+            throw new BusinessException("Inactive clients cannot be associated with a sale!");
+        }
+        return client;
+    }
+
     private Product findProduct(Long productId) {
         return productRepository.findByIdAndCompanyId(productId, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No product found for this ID!"));
@@ -305,7 +326,7 @@ public class SaleServices {
             dto.setClientId(entity.getClient().getId());
             dto.setClientDocumentNumber(entity.getClient().getDocumentNumber());
             dto.setClientDocumentType(entity.getClient().getDocumentType());
-            dto.setClientName(entity.getClient().getUser().getFirstName() + " " + entity.getClient().getUser().getLastName());
+            dto.setClientName(entity.getClient().getFirstName() + " " + entity.getClient().getLastName());
         }
 
         List<SaleItemResponseDTO> items = new ArrayList<>();

@@ -31,15 +31,8 @@ SELECT 2, 'Supplier From Company B', '98765432000198', '11977777777', 'supplier.
 FROM company
 WHERE slug = 'empresa-b';
 
-INSERT INTO tb_user (
-    id, first_name, last_name, email, active,
-    account_non_expired, account_non_locked, credentials_non_expired, created_at
-) VALUES (
-    11, 'Client', 'Empresa B', 'client.company.b@test.com', true, true, true, true, NOW()
-);
-
-INSERT INTO client (id, user_id, document_type, document_number, birth_date, address_id, company_id)
-SELECT 2, 11, 'CPF', '98765432100', '1990-01-01', NULL, id
+INSERT INTO client (id, first_name, last_name, email, active, document_type, document_number, birth_date, address_id, company_id)
+SELECT 2, 'Client', 'Empresa B', 'client.company.b@test.com', true, 'CPF', '98765432100', '1990-01-01', NULL, id
 FROM company
 WHERE slug = 'empresa-b';
 

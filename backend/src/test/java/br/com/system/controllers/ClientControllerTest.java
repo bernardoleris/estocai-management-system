@@ -3,12 +3,18 @@ package br.com.system.controllers;
 import br.com.system.support.AbstractIntegrationTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.jdbc.Sql;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 class ClientControllerTest extends AbstractIntegrationTest {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void shouldCreateClientWithAddress() {
@@ -18,10 +24,11 @@ class ClientControllerTest extends AbstractIntegrationTest {
                 .body("documentType", equalTo("CPF"))
                 .body("documentNumber", equalTo("98765432100"))
                 .body("birthDate", equalTo("1995-05-10"))
-                .body("user.firstName", equalTo("New"))
-                .body("user.lastName", equalTo("Client"))
-                .body("user.email", equalTo("new.client@test.com"))
-                .body("user.active", equalTo(true))
+                .body("firstName", equalTo("New"))
+                .body("lastName", equalTo("Client"))
+                .body("email", equalTo("new.client@test.com"))
+                .body("active", equalTo(true))
+                .body("phone", equalTo("11999999999"))
                 .body("address.street", equalTo("Rua dos Testes"))
                 .body("address.city", equalTo("Sao Paulo"));
     }
@@ -38,8 +45,8 @@ class ClientControllerTest extends AbstractIntegrationTest {
                 .statusCode(200)
                 .body("id", equalTo(1))
                 .body("documentNumber", equalTo("98765432100"))
-                .body("user.firstName", equalTo("Updated"))
-                .body("user.email", equalTo("updated.client@test.com"));
+                .body("firstName", equalTo("Updated"))
+                .body("email", equalTo("updated.client@test.com"));
     }
 
     @Test
@@ -51,6 +58,21 @@ class ClientControllerTest extends AbstractIntegrationTest {
         createClient(clientBody("Another", "Client", "another.client@test.com", "12345678901", false))
                 .statusCode(409)
                 .body("message", equalTo("Document number already registered!"));
+    }
+
+    @Test
+    @Sql(scripts = "classpath:sql/seed-second-company.sql",
+            executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+    void shouldAllowTheSameEmailInDifferentCompanies() {
+        given()
+                .auth().oauth2(accessToken("owner-empresa-b", "password"))
+                .contentType(ContentType.JSON)
+                .body(clientBody("Another", "Company", "client@test.com", "98765432000", false))
+                .when()
+                .post("/clients")
+                .then()
+                .statusCode(201)
+                .body("email", equalTo("client@test.com"));
     }
 
     @Test
@@ -79,7 +101,9 @@ class ClientControllerTest extends AbstractIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("documentNumber", equalTo("12345678901"))
-                .body("user.email", equalTo("client@test.com"));
+                .body("email", equalTo("client@test.com"))
+                .body("firstName", equalTo("Client"))
+                .body("active", equalTo(true));
     }
 
     @Test
@@ -97,7 +121,10 @@ class ClientControllerTest extends AbstractIntegrationTest {
                 .get("/clients/{id}", 1)
                 .then()
                 .statusCode(200)
-                .body("user.active", equalTo(false));
+                .body("active", equalTo(false));
+
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
+                "SELECT active FROM tb_user WHERE id = 1", Boolean.class)).isTrue();
     }
 
     @Test

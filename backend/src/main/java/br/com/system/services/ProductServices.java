@@ -3,6 +3,7 @@ package br.com.system.services;
 import br.com.system.data.dto.request.ProductRequestDTO;
 import br.com.system.data.dto.response.ProductResponseDTO;
 import br.com.system.exception.BusinessException;
+import br.com.system.exception.ConflictException;
 import br.com.system.exception.DuplicateResourceException;
 import br.com.system.exception.ResourceNotFoundException;
 import br.com.system.model.Brand;
@@ -11,6 +12,7 @@ import br.com.system.model.Product;
 import br.com.system.model.Supplier;
 import br.com.system.repository.*;
 import br.com.system.security.CurrentCompany;
+import br.com.system.security.OperationAuthorization;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -77,7 +79,7 @@ public class ProductServices {
     public Page<ProductResponseDTO> findByCategory(Long categoryId, Pageable pageable) {
         logger.info("Finding products by category!");
 
-        findCategory(categoryId);
+        findCategoryForRead(categoryId);
 
         return productRepository.findByCompanyIdAndCategoryIdAndActiveTrue(currentCompany.getId(), categoryId, pageable)
                 .map(this::toResponseDTO);
@@ -87,7 +89,7 @@ public class ProductServices {
     public Page<ProductResponseDTO> findByBrand(Long brandId, Pageable pageable) {
         logger.info("Finding products by brand!");
 
-        findBrand(brandId);
+        findBrandForRead(brandId);
 
         return productRepository.findByCompanyIdAndBrandIdAndActiveTrue(currentCompany.getId(), brandId, pageable)
                 .map(this::toResponseDTO);
@@ -154,6 +156,7 @@ public class ProductServices {
 
     @Transactional
     public void toggleActive(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Toggling product active status!");
 
         Product entity = findProduct(id);
@@ -163,20 +166,29 @@ public class ProductServices {
 
     @Transactional
     public void delete(Long id) {
+        OperationAuthorization.requireOwnerOrAdmin();
         logger.info("Deleting one product!");
 
-        Product entity = findProduct(id);
+        Long companyId = currentCompany.getId();
+        Product entity = productRepository.findByIdAndCompanyIdForUpdate(id, companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No product found for this ID!"));
 
-        if (saleItemRepository.existsByProductId(id)) {
-            throw new BusinessException("Product cannot be deleted because it has sales records!");
+        if (saleItemRepository.existsByProductIdAndCompanyIdNot(id, companyId)
+                || stockMovementItemRepository.existsByProductIdAndCompanyIdNot(id, companyId)
+                || alertRepository.existsByProductIdAndCompanyIdNot(id, companyId)) {
+            throw new ConflictException("PRODUCT_DATA_INTEGRITY_CONFLICT", "Product has references outside the active company and cannot be deleted.");
         }
 
-        if (stockMovementItemRepository.existsByProductId(id)) {
-            throw new BusinessException("Product cannot be deleted because it has stock movement records!");
+        if (saleItemRepository.existsByProductIdAndCompanyId(id, companyId)) {
+            throw new ConflictException("PRODUCT_HAS_SALES", "Product cannot be deleted because it has sales records; deactivate it instead.");
         }
 
-        if (alertRepository.existsByCompanyIdAndProductId(currentCompany.getId(), id)) {
-            throw new BusinessException("Product cannot be deleted because it has alerts!");
+        if (stockMovementItemRepository.existsByProductIdAndCompanyId(id, companyId)) {
+            throw new ConflictException("PRODUCT_HAS_STOCK_MOVEMENTS", "Product cannot be deleted because it has stock movement records; deactivate it instead.");
+        }
+
+        if (alertRepository.existsByCompanyIdAndProductId(companyId, id)) {
+            throw new ConflictException("PRODUCT_HAS_ALERTS", "Product cannot be deleted because it has alerts; deactivate it instead.");
         }
 
         productRepository.delete(entity);
@@ -208,13 +220,38 @@ public class ProductServices {
     }
 
     private Category findCategory(Long categoryId) {
-        return categoryRepository.findByIdAndCompanyId(categoryId, currentCompany.getId())
+        Category category = categoryRepository.findByIdAndCompanyIdForUpdate(categoryId, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No category found for this ID!"));
+        if (!Boolean.TRUE.equals(category.getActive()))
+            throw new ConflictException("Inactive categories cannot be assigned to products.");
+        return category;
+    }
+
+    private Category findCategoryForRead(Long categoryId) {
+        Category category = categoryRepository.findByIdAndCompanyId(categoryId, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No category found for this ID!"));
+        if (!Boolean.TRUE.equals(category.getActive())) {
+            throw new ConflictException("Inactive categories cannot be assigned to products.");
+        }
+        return category;
     }
 
     private Brand findBrand(Long brandId) {
-        return brandRepository.findByIdAndCompanyId(brandId, currentCompany.getId())
+        Brand brand = brandRepository.findByIdAndCompanyIdForUpdate(brandId, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No brand found for this ID!"));
+        if (!Boolean.TRUE.equals(brand.getActive())) {
+            throw new ConflictException("Inactive brands cannot be assigned to products.");
+        }
+        return brand;
+    }
+
+    private Brand findBrandForRead(Long brandId) {
+        Brand brand = brandRepository.findByIdAndCompanyId(brandId, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No brand found for this ID!"));
+        if (!Boolean.TRUE.equals(brand.getActive())) {
+            throw new ConflictException("Inactive brands cannot be assigned to products.");
+        }
+        return brand;
     }
 
     private Supplier findSupplier(Long supplierId) {

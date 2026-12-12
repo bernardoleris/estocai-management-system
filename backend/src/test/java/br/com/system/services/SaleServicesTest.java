@@ -6,6 +6,7 @@ import br.com.system.enums.Payment;
 import br.com.system.enums.SaleStatus;
 import br.com.system.exception.BusinessException;
 import br.com.system.model.Administrator;
+import br.com.system.model.Client;
 import br.com.system.model.Product;
 import br.com.system.model.UserEntity;
 import br.com.system.repository.AdministratorRepository;
@@ -155,7 +156,30 @@ class SaleServicesTest {
     }
 
     @Test
+    void shouldRejectUpdatingSaleWithInactiveClient() {
+        prepareAuthenticatedAdministrator();
+        br.com.system.model.Sale sale = new br.com.system.model.Sale();
+        sale.setStatus(SaleStatus.PENDING);
+        sale.setAdmin(prepareAuthenticatedAdministrator());
+        when(saleRepository.findByIdAndCompanyId(11L, 1L)).thenReturn(Optional.of(sale));
+
+        Client inactiveClient = new Client();
+        inactiveClient.setActive(false);
+        when(clientRepository.findByIdAndCompanyId(1L, 1L)).thenReturn(Optional.of(inactiveClient));
+
+        SaleRequestDTO request = saleRequest(SaleStatus.PENDING, 1);
+        request.setClientId(1L);
+
+        assertThatThrownBy(() -> saleServices.update(11L, request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Inactive clients cannot be associated with a sale!");
+
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
     void shouldRestoreStockAndRemoveMovementWhenCancelingCompletedSale() {
+        authenticateAsAdministrator();
         br.com.system.model.Sale sale = new br.com.system.model.Sale();
         sale.setId(10L);
         sale.setStatus(SaleStatus.COMPLETED);
@@ -172,6 +196,7 @@ class SaleServicesTest {
 
     @Test
     void shouldRestoreStockAndRemoveMovementWhenDeletingCompletedSale() {
+        authenticateAsAdministrator();
         br.com.system.model.Sale sale = new br.com.system.model.Sale();
         sale.setId(10L);
         sale.setStatus(SaleStatus.COMPLETED);
@@ -184,16 +209,21 @@ class SaleServicesTest {
         verify(saleRepository).delete(sale);
     }
 
-    private void prepareAuthenticatedAdministrator() {
+    private Administrator prepareAuthenticatedAdministrator() {
         Administrator administrator = new Administrator();
         UserEntity user = new UserEntity();
         user.setId(1L);
         user.setFirstName("Test");
         user.setLastName("Administrator");
         administrator.setUser(user);
-        SecurityContextHolder.getContext()
-                .setAuthentication(new TestingAuthenticationToken("admin", null));
+        authenticateAsAdministrator();
         when(administratorRepository.findByLogin("admin")).thenReturn(Optional.of(administrator));
+        return administrator;
+    }
+
+    private void authenticateAsAdministrator() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken("admin", null, "ROLE_ADMIN"));
     }
 
     private Product productWithPrice() {

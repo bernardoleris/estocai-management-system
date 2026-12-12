@@ -41,6 +41,13 @@ public class SupplierController implements SupplierApi {
         return ResponseEntity.noContent().build();
     }
 
+    @DeleteMapping("/{id}")
+    @Override
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
     @Override
     public ResponseEntity<SupplierResponseDTO> findById(@PathVariable Long id) {
