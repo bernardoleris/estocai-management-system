@@ -4,6 +4,7 @@ import br.com.system.data.dto.request.SaleItemRequestDTO;
 import br.com.system.enums.SaleStatus;
 import br.com.system.model.Product;
 import br.com.system.model.Sale;
+import br.com.system.exception.ConflictException;
 import br.com.system.repository.ProductRepository;
 import br.com.system.repository.SaleRepository;
 import br.com.system.security.CurrentCompany;
@@ -52,17 +53,14 @@ class SaleItemServicesTest {
         Product product = new Product();
         product.setSalePrice(new BigDecimal("20.00"));
         when(currentCompany.getId()).thenReturn(1L);
-        when(saleRepository.findByIdAndCompanyId(10L, 1L)).thenReturn(Optional.of(sale));
-        when(productRepository.findByIdAndCompanyId(1L, 1L)).thenReturn(Optional.of(product));
+        when(saleRepository.findByIdAndCompanyIdForUpdate(10L, 1L)).thenReturn(Optional.of(sale));
 
         SaleItemRequestDTO request = new SaleItemRequestDTO();
         request.setProductId(1L);
         request.setQuantity(2);
-        saleItemServices.create(10L, request);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> saleItemServices.create(10L, request))
+                .isInstanceOf(ConflictException.class);
 
-        assertThat(sale.getTotalValue()).isEqualByComparingTo("40.00");
-        verify(inventoryService).decrease(product, 2);
-        verify(saleRepository).save(sale);
-        verify(stockMovementServices).synchronizeFromSale(sale);
+        verify(saleRepository, org.mockito.Mockito.never()).save(sale);
     }
 }

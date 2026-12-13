@@ -137,6 +137,11 @@
   color: #365c91;
 }
 
+.featureScope :global(.operation-reversal) {
+  background: #f1ecfa;
+  color: #6941a5;
+}
+
 .featureScope :global(.operation-actions) {
   text-align: right;
   white-space: nowrap;

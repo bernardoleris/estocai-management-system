@@ -61,7 +61,7 @@ class ProductControllerTest extends AbstractIntegrationTest {
                 .statusCode(200)
                 .body("name", equalTo("Updated Product"))
                 .body("barcode", equalTo("7890000000009"))
-                .body("quantity", equalTo(25));
+                .body("quantity", equalTo(10));
 
         given()
                 .auth().oauth2(ownerAccessToken())
@@ -114,7 +114,7 @@ class ProductControllerTest extends AbstractIntegrationTest {
                 }
                 """)
                 .statusCode(400)
-                .body("message", equalTo("Validation failed"));
+                .body("message", equalTo("Request validation failed."));
     }
 
     @Test

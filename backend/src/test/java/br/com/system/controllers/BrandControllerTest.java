@@ -63,7 +63,7 @@ class BrandControllerTest extends AbstractIntegrationTest {
 
     @Test
     void shouldReturn400WhenBrandNameIsInvalid() {
-        createBrand(" ").statusCode(400).body("message", equalTo("Validation failed"));
+        createBrand(" ").statusCode(400).body("message", equalTo("Request validation failed."));
     }
 
     @Test

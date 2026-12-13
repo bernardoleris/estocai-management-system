@@ -174,11 +174,11 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
         }),
       })
       if (status === 'COMPLETED') {
-        setSuccess(`Venda #${sale.id} concluída com sucesso.`)
+        setSuccess(sale.saleNumber ? `Venda #${sale.saleNumber} concluída com sucesso.` : 'Venda concluída com sucesso.')
         window.setTimeout(onCompleted, 650)
       } else {
-        setSuccess(`Venda #${sale.id} salva como pendente.`)
-        window.dispatchEvent(new Event('estocai:sale-created'))
+        setSuccess('Rascunho salvo.')
+        window.dispatchEvent(new Event('estocai:draft-created'))
         window.setTimeout(onClose, 900)
       }
     } catch (reason) {
@@ -192,7 +192,7 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
   return (
       <div className={styles.featureScope}>
       <Dialog labelledBy="sale-dialog-title" className="sale-dialog" onClose={onClose} closeOnBackdrop={!saving} closeOnEscape={!saving && !confirmComplete}>
-        <DialogHeader className="dialog-header"><div><span className="dialog-kicker">VENDA RÁPIDA</span><h2 id="sale-dialog-title">{saleToResume ? `Retomar venda #${saleToResume.id}` : 'Nova venda'}</h2><p>{saleToResume ? 'Revise os dados e confira o estoque atual antes de concluir.' : 'Registre uma venda sem sair do que você estava fazendo.'}</p></div><button className="icon-button close-dialog" aria-label="Fechar venda" disabled={saving} onClick={onClose}>×</button></DialogHeader>
+        <DialogHeader className="dialog-header"><div><span className="dialog-kicker">VENDA RÁPIDA</span><h2 id="sale-dialog-title">{saleToResume ? 'Retomar rascunho' : 'Nova venda'}</h2><p>{saleToResume ? 'Revise os dados e confira o estoque atual antes de concluir.' : 'Registre uma venda sem sair do que você estava fazendo.'}</p></div><button className="icon-button close-dialog" aria-label="Fechar venda" disabled={saving} onClick={onClose}>×</button></DialogHeader>
         <div className="sale-dialog-body">
           <div className="sale-entry-column">
             <form className="product-search" onSubmit={(event) => void lookupBarcode(event)}><label htmlFor="product-search">1. Busque e selecione um produto</label><div className="search-field"><span aria-hidden="true">⌕</span><input id="product-search" name="productSearch" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Busque pelo nome ou leia o código" autoComplete="off" /><button type="submit" className="sr-only">Buscar código de barras</button></div></form>
@@ -215,7 +215,7 @@ export function NewSaleDialog({ onClose, onCompleted, saleToResume = null }: Pro
             <div className="sale-totals"><div><span>Subtotal</span><span>{formatCurrency.format(subtotal)}</span></div><div><span>Desconto</span><span>− {formatCurrency.format(discountValue)}</span></div><div className="grand-total"><strong>Total</strong><strong>{formatCurrency.format(total)}</strong></div></div>
           </div>
         </div>
-        <DialogFooter className="dialog-footer">{!saleToResume && <button className="button-secondary" aria-busy={saving && savingStatus === 'PENDING' || undefined} disabled={saving || !cart.length} onClick={() => void submit('PENDING')}>{saving && savingStatus === 'PENDING' ? 'Salvando…' : 'Salvar pendente'}</button>}<button className="button-primary" disabled={saving || !cart.length || unresolvedSaleItems || Object.keys(stockShortfalls).length > 0} onClick={() => setConfirmComplete(true)}>{saving ? 'Registrando…' : 'Concluir venda'}</button></DialogFooter>
+        <DialogFooter className="dialog-footer">{!saleToResume && <button className="button-secondary" aria-busy={saving && savingStatus === 'PENDING' || undefined} disabled={saving || !cart.length} onClick={() => void submit('PENDING')}>{saving && savingStatus === 'PENDING' ? 'Salvando…' : 'Salvar rascunho'}</button>}<button className="button-primary" disabled={saving || !cart.length || unresolvedSaleItems || Object.keys(stockShortfalls).length > 0} onClick={() => setConfirmComplete(true)}>{saving ? 'Registrando…' : 'Concluir venda'}</button></DialogFooter>
         {confirmComplete && <Dialog labelledBy="confirm-title" role="alertdialog" variant="confirmation" className="confirm-card" onClose={() => setConfirmComplete(false)} closeOnBackdrop={false} closeOnEscape={!saving}><h3 id="confirm-title">Concluir venda?</h3><p>O estoque será atualizado e a venda ficará registrada como concluída.</p><div><button className="button-secondary" disabled={saving} onClick={() => setConfirmComplete(false)}>Voltar</button><button className="button-primary" aria-busy={saving && savingStatus === 'COMPLETED' || undefined} disabled={saving} onClick={() => void submit('COMPLETED')}>{saving ? 'Concluindo…' : 'Confirmar venda'}</button></div></Dialog>}
       </Dialog>
       </div>

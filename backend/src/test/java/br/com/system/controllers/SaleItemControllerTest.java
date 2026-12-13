@@ -10,7 +10,7 @@ import static org.hamcrest.Matchers.equalTo;
 class SaleItemControllerTest extends AbstractIntegrationTest {
 
     @Test
-    void shouldReturn422AndKeepStockWhenCompletedSaleItemExceedsAvailableStock() {
+    void shouldRejectAddingItemsToCompletedSaleAndKeepStock() {
         Long saleId = createCompletedSaleWithAllStock();
 
         given()
@@ -25,7 +25,7 @@ class SaleItemControllerTest extends AbstractIntegrationTest {
                 .when()
                 .post("/sales/{saleId}/items", saleId)
                 .then()
-                .statusCode(422);
+                .statusCode(409);
 
         given()
                 .auth().oauth2(ownerAccessToken())

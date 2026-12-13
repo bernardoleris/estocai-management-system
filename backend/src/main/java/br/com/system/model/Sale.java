@@ -39,6 +39,9 @@ public class Sale implements Serializable {
     @Column(name = "status", nullable = false, length = 30)
     private SaleStatus status;
 
+    @Column(name = "sale_number")
+    private Long saleNumber;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", nullable = false, length = 30)
     private Payment paymentMethod;
@@ -55,6 +58,16 @@ public class Sale implements Serializable {
 
     @Column(name = "notes", length = 200)
     private String notes;
+
+    @Column(name = "canceled_at")
+    private LocalDateTime canceledAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "canceled_by")
+    private Administrator canceledBy;
+
+    @Column(name = "cancellation_reason", length = 255)
+    private String cancellationReason;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "admin_id", nullable = false)

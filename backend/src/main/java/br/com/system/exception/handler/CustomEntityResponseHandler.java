@@ -56,9 +56,9 @@ public class CustomEntityResponseHandler extends ResponseEntityExceptionHandler 
     // regra de negócio violada
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ExceptionResponse> handleBusinessExceptions(
-            Exception ex, WebRequest request) {
+            BusinessException ex, WebRequest request) {
         ExceptionResponse response = new ExceptionResponse(
-                new Date(), HttpStatus.BAD_REQUEST.value(), ex.getMessage(), request.getDescription(false));
+                new Date(), HttpStatus.BAD_REQUEST.value(), ex.getCode(), ex.getMessage(), request.getDescription(false));
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
@@ -112,7 +112,8 @@ public class CustomEntityResponseHandler extends ResponseEntityExceptionHandler 
                 .toList();
 
         ExceptionResponse response = new ExceptionResponse(
-                new Date(), HttpStatus.BAD_REQUEST.value(), "Validation failed", errors.toString());
+                new Date(), HttpStatus.BAD_REQUEST.value(), "VALIDATION_FAILED",
+                "Request validation failed.", errors.toString());
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 }

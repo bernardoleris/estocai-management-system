@@ -213,8 +213,14 @@ export interface SaleItem {
 
 export interface Sale {
   id: number
+  saleNumber: number | null
   date: string
   status: SaleStatus
+  canceledAt: string | null
+  canceledById: number | null
+  canceledByLogin: string | null
+  canceledByName: string | null
+  cancellationReason: string | null
   paymentMethod: PaymentMethod
   discount: number
   totalValue: number
@@ -228,7 +234,7 @@ export interface Sale {
   items: SaleItem[]
 }
 
-export type MovementType = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'SALE'
+export type MovementType = 'ENTRY' | 'EXIT' | 'ADJUSTMENT' | 'SALE' | 'REVERSAL'
 export type ExitReason = 'DAMAGED' | 'EXPIRED' | 'DONATED' | 'LOST' | 'OTHER'
 
 export interface StockMovementItem {
@@ -255,11 +261,13 @@ export interface StockMovement {
   supplierId: number | null
   supplierTradeName: string | null
   saleId: number | null
+  saleNumber: number | null
+  reversesMovementId: number | null
   items: StockMovementItem[]
 }
 
 export interface StockMovementRequest {
-  type: Exclude<MovementType, 'SALE'>
+  type: Exclude<MovementType, 'SALE' | 'REVERSAL'>
   exitReason: ExitReason | null
   reason: string | null
   observation: string | null

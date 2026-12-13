@@ -3,6 +3,7 @@ package br.com.system.services;
 import br.com.system.data.dto.request.SaleItemRequestDTO;
 import br.com.system.data.dto.response.SaleItemResponseDTO;
 import br.com.system.enums.SaleStatus;
+import br.com.system.exception.ConflictException;
 import br.com.system.exception.ResourceNotFoundException;
 import br.com.system.model.Product;
 import br.com.system.model.Sale;
@@ -30,20 +31,13 @@ public class SaleItemServices {
 
     private final ProductRepository productRepository;
 
-    private final InventoryService inventoryService;
-
-    private final StockMovementServices stockMovementServices;
-
     private final CurrentCompany currentCompany;
 
     public SaleItemServices(SaleItemRepository saleItemRepository, SaleRepository saleRepository,
-                            ProductRepository productRepository, InventoryService inventoryService,
-                            StockMovementServices stockMovementServices, CurrentCompany currentCompany) {
+                            ProductRepository productRepository, CurrentCompany currentCompany) {
         this.saleItemRepository = saleItemRepository;
         this.saleRepository = saleRepository;
         this.productRepository = productRepository;
-        this.inventoryService = inventoryService;
-        this.stockMovementServices = stockMovementServices;
         this.currentCompany = currentCompany;
     }
 
@@ -60,21 +54,20 @@ public class SaleItemServices {
     public SaleItemResponseDTO findById(Long saleId, Long itemId) {
         logger.info("Finding one sale item!");
 
-        return toResponseDTO(findSaleItem(saleId, itemId));
+        Sale sale = findSale(saleId);
+        return toResponseDTO(findSaleItem(sale, itemId));
     }
 
     public SaleItemResponseDTO create(Long saleId, SaleItemRequestDTO dto) {
         logger.info("Creating one sale item!");
 
-        Sale sale = findSale(saleId);
+        Sale sale = findSaleForUpdate(saleId);
         authorizeDraftMutation(sale);
         SaleItem item = buildSaleItem(sale, dto);
 
         sale.getItems().add(item);
-        decreaseStockIfCompleted(sale, item);
         recalculateTotal(sale);
         saleRepository.save(sale);
-        synchronizeSaleMovementIfCompleted(sale);
 
         return toResponseDTO(item);
     }
@@ -82,16 +75,13 @@ public class SaleItemServices {
     public SaleItemResponseDTO update(Long saleId, Long itemId, SaleItemRequestDTO dto) {
         logger.info("Updating one sale item!");
 
-        SaleItem item = findSaleItem(saleId, itemId);
-        Sale sale = item.getSale();
+        Sale sale = findSaleForUpdate(saleId);
         authorizeDraftMutation(sale);
+        SaleItem item = findSaleItem(sale, itemId);
 
-        restoreStockIfCompleted(sale, item);
         setSaleItemFields(item, dto);
-        decreaseStockIfCompleted(sale, item);
         recalculateTotal(sale);
         saleRepository.save(sale);
-        synchronizeSaleMovementIfCompleted(sale);
 
         return toResponseDTO(item);
     }
@@ -99,15 +89,13 @@ public class SaleItemServices {
     public void delete(Long saleId, Long itemId) {
         logger.info("Deleting one sale item!");
 
-        SaleItem item = findSaleItem(saleId, itemId);
-        Sale sale = item.getSale();
+        Sale sale = findSaleForUpdate(saleId);
         authorizeDraftMutation(sale);
+        SaleItem item = findSaleItem(sale, itemId);
 
-        restoreStockIfCompleted(sale, item);
         sale.getItems().remove(item);
         recalculateTotal(sale);
         saleRepository.save(sale);
-        synchronizeSaleMovementIfCompleted(sale);
     }
 
     private SaleItem buildSaleItem(Sale sale, SaleItemRequestDTO dto) {
@@ -153,28 +141,6 @@ public class SaleItemServices {
         sale.setTotalValue(itemsTotal.subtract(discount));
     }
 
-    private void decreaseStockIfCompleted(Sale sale, SaleItem item) {
-        if (sale.getStatus() != SaleStatus.COMPLETED) {
-            return;
-        }
-
-        inventoryService.decrease(item.getProduct(), item.getQuantity());
-    }
-
-    private void restoreStockIfCompleted(Sale sale, SaleItem item) {
-        if (sale.getStatus() != SaleStatus.COMPLETED) {
-            return;
-        }
-
-        inventoryService.increase(item.getProduct(), item.getQuantity());
-    }
-
-    private void synchronizeSaleMovementIfCompleted(Sale sale) {
-        if (sale.getStatus() == SaleStatus.COMPLETED) {
-            stockMovementServices.synchronizeFromSale(sale);
-        }
-    }
-
     private BigDecimal calculateSubtotal(Integer quantity, BigDecimal unitPrice, BigDecimal discount) {
         return unitPrice.multiply(BigDecimal.valueOf(quantity)).subtract(discount);
     }
@@ -188,18 +154,21 @@ public class SaleItemServices {
                 .orElseThrow(() -> new ResourceNotFoundException("No sale found for this ID!"));
     }
 
-    private void authorizeDraftMutation(Sale sale) {
-        if (sale.getStatus() == SaleStatus.PENDING) {
-            OperationAuthorization.requireOwnerAdminOrOwnDraft(sale.getAdmin().getUser().getId());
-        } else {
-            OperationAuthorization.requireOwnerOrAdmin();
-        }
+    private Sale findSaleForUpdate(Long saleId) {
+        return saleRepository.findByIdAndCompanyIdForUpdate(saleId, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No sale found for this ID!"));
     }
 
-    private SaleItem findSaleItem(Long saleId, Long itemId) {
-        findSale(saleId);
+    private void authorizeDraftMutation(Sale sale) {
+        if (sale.getStatus() != SaleStatus.PENDING) {
+            throw new ConflictException("SALE_NOT_EDITABLE", "Only pending sales and their items can be edited.");
+        }
+        OperationAuthorization.requireOwnerAdminOrOwnDraft(sale.getAdmin().getUser().getId());
+    }
+
+    private SaleItem findSaleItem(Sale sale, Long itemId) {
         SaleItem item = saleItemRepository.findByIdAndSaleIdAndSaleCompanyId(
-                        itemId, saleId, currentCompany.getId())
+                        itemId, sale.getId(), currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No sale item found for this ID!"));
         return item;
     }

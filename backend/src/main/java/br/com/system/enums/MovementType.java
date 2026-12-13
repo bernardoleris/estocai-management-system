@@ -10,7 +10,8 @@ public enum MovementType {
     ENTRY("Entrada"),
     EXIT("Saída"),
     ADJUSTMENT("Ajuste"),
-    SALE("Venda");
+    SALE("Venda"),
+    REVERSAL("Estorno");
 
     private final String label;
 }

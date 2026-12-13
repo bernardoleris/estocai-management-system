@@ -2,6 +2,7 @@ package br.com.system.controllers;
 
 import br.com.system.controllers.api.SaleApi;
 import br.com.system.data.dto.request.SaleRequestDTO;
+import br.com.system.data.dto.request.SaleCancellationRequestDTO;
 import br.com.system.data.dto.response.SaleResponseDTO;
 import br.com.system.enums.SaleStatus;
 import br.com.system.services.SaleServices;
@@ -97,8 +98,10 @@ public class SaleController implements SaleApi {
             produces = MediaType.APPLICATION_JSON_VALUE
     )
     @Override
-    public SaleResponseDTO cancel(@PathVariable("id") Long id) {
-        return service.cancel(id);
+    public SaleResponseDTO cancel(
+            @PathVariable("id") Long id,
+            @RequestBody @Valid SaleCancellationRequestDTO request) {
+        return service.cancel(id, request);
     }
 
     @DeleteMapping(value = "/{id}")

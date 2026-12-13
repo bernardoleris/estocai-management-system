@@ -133,6 +133,7 @@ public class ProductServices {
 
         Product entity = new Product();
         setProductFields(entity, product);
+        entity.setQuantity(product.getQuantity());
         entity.setCompany(companyRepository.getReferenceById(companyId));
 
         return toResponseDTO(productRepository.save(entity));
@@ -142,7 +143,8 @@ public class ProductServices {
     public ProductResponseDTO update(Long id, ProductRequestDTO product) {
         logger.info("Updating one product!");
 
-        Product entity = findProduct(id);
+        Product entity = productRepository.findByIdAndCompanyIdForUpdate(id, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No product found for this ID!"));
 
         if (product.getBarcode() != null &&
                 productRepository.existsByCompanyIdAndBarcodeAndIdNot(currentCompany.getId(), product.getBarcode(), id)) {
@@ -208,7 +210,6 @@ public class ProductServices {
         entity.setBarcode(product.getBarcode());
         entity.setPurchasePrice(product.getPurchasePrice());
         entity.setSalePrice(product.getSalePrice());
-        entity.setQuantity(product.getQuantity());
         entity.setCategory(category);
         entity.setBrand(brand);
         entity.setSupplier(supplier);

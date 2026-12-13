@@ -63,7 +63,7 @@ class CategoryControllerTest extends AbstractIntegrationTest {
 
     @Test
     void shouldReturn400WhenCategoryNameIsInvalid() {
-        createCategory(" ").statusCode(400).body("message", equalTo("Validation failed"));
+        createCategory(" ").statusCode(400).body("message", equalTo("Request validation failed."));
     }
 
     @Test

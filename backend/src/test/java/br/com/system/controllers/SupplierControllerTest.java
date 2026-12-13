@@ -89,7 +89,7 @@ class SupplierControllerTest extends AbstractIntegrationTest {
                 }
                 """)
                 .statusCode(400)
-                .body("message", equalTo("Validation failed"));
+                .body("message", equalTo("Request validation failed."));
     }
 
     @Test

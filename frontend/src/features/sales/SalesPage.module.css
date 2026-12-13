@@ -5,7 +5,7 @@
 }
 
 .featureScope :global(.sales-table-wrap) {
-  overflow: auto;
+  overflow-x: auto;
 }
 
 .featureScope :global(.sales-mobile-list) {
@@ -14,12 +14,22 @@
 
 .featureScope :global(.sales-table) {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  white-space: nowrap;
+  white-space: normal;
 }
 
+.featureScope :global(.sales-col-sale) { width: 12%; }
+.featureScope :global(.sales-col-owner) { width: 13%; }
+.featureScope :global(.sales-col-client) { width: 17%; }
+.featureScope :global(.sales-col-items) { width: 9%; }
+.featureScope :global(.sales-col-payment) { width: 12%; }
+.featureScope :global(.sales-col-status) { width: 13%; }
+.featureScope :global(.sales-col-total) { width: 10%; }
+.featureScope :global(.sales-col-actions) { width: 14%; }
+
 .featureScope :global(.sales-table th) {
-  padding: 13px 17px;
+  padding: 13px 12px;
   background: #fafbfa;
   color: var(--muted);
   font-size: var(--type-caption);
@@ -30,7 +40,7 @@
 }
 
 .featureScope :global(.sales-table td) {
-  padding: 16px 17px;
+  padding: 14px 12px;
   border-top: 1px solid #f0f2f1;
   color: #59645e;
   font-size: var(--type-caption);
@@ -38,6 +48,32 @@
 
 .featureScope :global(.sales-table tbody tr:hover) {
   background: #fcfdfc;
+}
+
+.featureScope :global(.sale-reference) {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.featureScope :global(.sale-reference time) {
+  color: var(--muted);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.featureScope :global(.sale-items-count) {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.featureScope :global(.sale-payment) {
+  overflow-wrap: anywhere;
+}
+
+.featureScope :global(.sale-owner),
+.featureScope :global(.sale-unknown-client) {
+  overflow-wrap: anywhere;
 }
 
 .featureScope :global(.sales-table .sale-id) {
@@ -83,21 +119,29 @@
 }
 
 .featureScope :global(.sale-actions) {
-  display: flex;
-  min-width: 145px;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.featureScope :global(.sale-actions button) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 8px;
+  text-align: center;
+  white-space: normal;
 }
 
 .featureScope :global(.sale-client) {
   display: grid;
+  min-width: 0;
   gap: 3px;
-  min-width: 140px;
-  max-width: 210px;
 }
 
 .featureScope :global(.sale-client strong) {
   overflow: hidden;
+  white-space: nowrap;
   color: var(--ink);
   font-size: var(--type-utility);
   font-weight: 650;
@@ -170,8 +214,127 @@
   font-size: var(--type-caption);
 }
 
-.featureScope :global(.sales-table) {
-  min-width: 780px;
+.featureScope :global(.data-card) {
+  container: sales-history / inline-size;
+}
+
+.featureScope :global(.sales-view-controls) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.featureScope :global(.sales-view-tabs) {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.featureScope :global(.sales-view-tabs button) {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-caption);
+  font-weight: 650;
+}
+
+.featureScope :global(.sales-view-tabs button.selected) {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #18352812;
+}
+
+.featureScope :global(.sales-mobile-card) {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.featureScope :global(.sales-mobile-card-heading) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.featureScope :global(.sales-mobile-card-heading > div) {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.featureScope :global(.sales-mobile-card-heading > div > span) {
+  color: var(--ink);
+  font-size: var(--type-body-small);
+  font-weight: 750;
+}
+
+.featureScope :global(.sales-mobile-card-heading time) {
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+
+.featureScope :global(.sales-mobile-card dl) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 14px;
+  margin: 15px 0 0;
+}
+
+.featureScope :global(.sales-mobile-card dl > div) { min-width: 0; }
+
+.featureScope :global(.sales-mobile-card dt) {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+
+.featureScope :global(.sales-mobile-card dd) {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-utility);
+  line-height: 1.45;
+}
+
+.featureScope :global(.sales-mobile-card .sales-mobile-total dd) {
+  color: var(--accent-strong, #167452);
+  font-size: var(--type-body-small);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.featureScope :global(.sales-mobile-actions) {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.featureScope :global(.sales-mobile-actions button) {
+  width: 100%;
+  min-height: 44px;
+}
+
+@container sales-history (max-width: 980px) {
+  .featureScope :global(.sales-table-wrap) { display: none; }
+  .featureScope :global(.sales-mobile-list) {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px;
+    list-style: none;
+  }
 }
 
 .featureScope :global(.sales-count) {
@@ -206,17 +369,13 @@
   font-size: var(--type-utility);
 }
 
-.featureScope :global(.sales-table) {
-  min-width: 1040px;
-}
-
 .featureScope :global(.sales-table th) {
-  padding: 14px 17px;
+  padding: 14px 12px;
   font-size: var(--type-caption);
 }
 
 .featureScope :global(.sales-table td) {
-  padding: 16px 17px;
+  padding: 14px 12px;
   font-size: var(--type-body-small);
 }
 
@@ -285,6 +444,23 @@
 @media (max-width: 760px) {
   .featureScope :global(.data-card-header) {
     padding: 17px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .featureScope :global(.sales-view-controls) {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .featureScope :global(.sales-view-tabs) {
+    flex: 1;
+  }
+  .featureScope :global(.sales-view-tabs button) {
+    flex: 1;
+    min-height: 44px;
+  }
+  .featureScope :global(.sales-view-controls .refresh-button) {
+    flex: none;
   }
   .featureScope :global(.sales-heading) {
     align-items: flex-start;
@@ -296,80 +472,6 @@
   }
   .featureScope :global(.sales-heading-actions .button-primary) {
     flex: 1;
-  }
-  .featureScope :global(.sales-table-wrap) {
-    display: none;
-  }
-  .featureScope :global(.sales-mobile-list) {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-    padding: 14px;
-    list-style: none;
-  }
-  .featureScope :global(.sales-mobile-card) {
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--paper);
-  }
-  .featureScope :global(.sales-mobile-card-heading) {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .featureScope :global(.sales-mobile-card-heading > div) {
-    display: grid;
-    min-width: 0;
-    gap: 4px;
-  }
-  .featureScope :global(.sales-mobile-card-heading > div > span) {
-    color: var(--ink);
-    font-size: var(--type-body-small);
-    font-weight: 750;
-  }
-  .featureScope :global(.sales-mobile-card-heading time) {
-    color: var(--muted);
-    font-size: var(--type-caption);
-  }
-  .featureScope :global(.sales-mobile-card dl) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px 14px;
-    margin: 15px 0 0;
-  }
-  .featureScope :global(.sales-mobile-card dl > div) {
-    min-width: 0;
-  }
-  .featureScope :global(.sales-mobile-card dt) {
-    margin-bottom: 4px;
-    color: var(--muted);
-    font-size: var(--type-caption);
-  }
-  .featureScope :global(.sales-mobile-card dd) {
-    overflow-wrap: anywhere;
-    margin: 0;
-    color: var(--ink);
-    font-size: var(--type-utility);
-    line-height: 1.45;
-  }
-  .featureScope :global(.sales-mobile-card .sales-mobile-total dd) {
-    color: var(--accent-strong, #167452);
-    font-size: var(--type-body-small);
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-  }
-  .featureScope :global(.sales-mobile-actions) {
-    display: flex;
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-  }
-  .featureScope :global(.sales-mobile-actions button) {
-    width: 100%;
-    min-height: 44px;
   }
   .featureScope :global(.table-pagination) {
     align-items: flex-start;
@@ -384,5 +486,63 @@
   }
 }
 
-.featureScope :global(.sales-table .resume-sale-button),
-.featureScope :global(.sales-table .receipt-download-button) { min-height: 44px; }
+.featureScope :global(.cancel-sale-button) {
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--danger, #b42318);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.featureScope :global(.discard-draft-button) {
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+  font-weight: 700;
+}
+
+.featureScope :global(.sale-cancellation-audit) {
+  display: grid;
+  gap: 3px;
+  margin-top: 7px;
+  white-space: normal;
+}
+
+.featureScope :global(.sale-cancellation-audit small) {
+  color: var(--muted);
+  font-size: var(--type-caption);
+  line-height: 1.4;
+}
+
+.featureScope :global(.sale-cancellation-reason) {
+  display: grid;
+  gap: 7px;
+  margin: 20px 25px 0;
+  color: var(--ink);
+  font-size: var(--type-utility);
+  font-weight: 650;
+}
+
+.featureScope :global(.sale-cancellation-reason textarea) {
+  width: 100%;
+  min-height: 100px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-utility);
+  resize: vertical;
+}
+
+.featureScope :global(.sale-cancellation-reason textarea:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .featureScope :global(.sale-cancellation-reason) { margin-inline: 20px; }
+}

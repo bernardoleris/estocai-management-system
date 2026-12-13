@@ -63,10 +63,10 @@ public class AuthService {
         String identifier = dto.getLogin().trim();
         Administrator administrator = administratorRepository.findByLoginIgnoreCase(identifier)
                 .or(() -> administratorRepository.findByUserEmailIgnoreCase(identifier))
-                .orElseThrow(() -> new BusinessException("Invalid login or password!"));
+                .orElseThrow(() -> new BusinessException("INVALID_CREDENTIALS", "Invalid login or password!"));
 
         if (!passwordEncoder.matches(dto.getPassword(), administrator.getPassword())) {
-            throw new BusinessException("Invalid login or password!");
+            throw new BusinessException("INVALID_CREDENTIALS", "Invalid login or password!");
         }
 
         administrator.setLastLogin(LocalDateTime.now());

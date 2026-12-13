@@ -1,14 +1,17 @@
 package br.com.system.services;
 
 import br.com.system.data.dto.request.SaleItemRequestDTO;
+import br.com.system.data.dto.request.SaleCancellationRequestDTO;
 import br.com.system.data.dto.request.SaleRequestDTO;
 import br.com.system.data.dto.response.SaleItemResponseDTO;
 import br.com.system.data.dto.response.SaleResponseDTO;
 import br.com.system.enums.SaleStatus;
 import br.com.system.exception.BusinessException;
+import br.com.system.exception.ConflictException;
 import br.com.system.exception.ResourceNotFoundException;
 import br.com.system.model.Administrator;
 import br.com.system.model.Client;
+import br.com.system.model.Company;
 import br.com.system.model.Product;
 import br.com.system.model.Sale;
 import br.com.system.model.SaleItem;
@@ -29,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
@@ -72,7 +76,8 @@ public class SaleServices {
     public Page<SaleResponseDTO> findAll(Pageable pageable) {
         logger.info("Finding sales!");
 
-        return saleRepository.findByCompanyId(currentCompany.getId(), pageable)
+        return saleRepository.findByCompanyIdAndStatusIn(
+                        currentCompany.getId(), List.of(SaleStatus.COMPLETED, SaleStatus.CANCELED), pageable)
                 .map(this::toResponseDTO);
     }
 
@@ -90,7 +95,8 @@ public class SaleServices {
 
         findAdministrator(adminId);
 
-        return saleRepository.findByCompanyIdAndAdminId(currentCompany.getId(), adminId, pageable)
+        return saleRepository.findByCompanyIdAndAdminIdAndStatusIn(
+                        currentCompany.getId(), adminId, List.of(SaleStatus.COMPLETED, SaleStatus.CANCELED), pageable)
                 .map(this::toResponseDTO);
     }
 
@@ -100,7 +106,8 @@ public class SaleServices {
 
         findClient(clientId);
 
-        return saleRepository.findByCompanyIdAndClientId(currentCompany.getId(), clientId, pageable)
+        return saleRepository.findByCompanyIdAndClientIdAndStatusIn(
+                        currentCompany.getId(), clientId, List.of(SaleStatus.COMPLETED, SaleStatus.CANCELED), pageable)
                 .map(this::toResponseDTO);
     }
 
@@ -113,10 +120,12 @@ public class SaleServices {
 
     public SaleResponseDTO create(SaleRequestDTO sale) {
         logger.info("Creating one sale!");
+        validateRequestedStatus(sale);
 
         Sale entity = new Sale();
         entity.setCompany(companyRepository.getReferenceById(currentCompany.getId()));
         setSaleFields(entity, sale);
+        assignSaleNumberWhenCompleted(entity);
         Sale savedSale = saleRepository.save(entity);
         createStockMovementIfCompleted(savedSale);
 
@@ -126,48 +135,58 @@ public class SaleServices {
     public SaleResponseDTO update(Long id, SaleRequestDTO sale) {
         logger.info("Updating one sale!");
 
-        Sale entity = findSale(id);
-        if (entity.getStatus() == SaleStatus.PENDING) {
-            OperationAuthorization.requireOwnerAdminOrOwnDraft(entity.getAdmin().getUser().getId());
-        } else {
-            OperationAuthorization.requireOwnerOrAdmin();
+        Sale entity = findSaleForUpdate(id);
+        if (entity.getStatus() != SaleStatus.PENDING) {
+            throw new ConflictException("SALE_NOT_EDITABLE", "Only pending sales can be edited.");
         }
-        boolean wasCompleted = entity.getStatus() == SaleStatus.COMPLETED;
-        restoreStockIfCompleted(entity);
+        OperationAuthorization.requireOwnerAdminOrOwnDraft(entity.getAdmin().getUser().getId());
+        validateRequestedStatus(sale);
         setSaleFields(entity, sale);
+        assignSaleNumberWhenCompleted(entity);
         Sale savedSale = saleRepository.save(entity);
-        if (savedSale.getStatus() == SaleStatus.COMPLETED) {
-            createStockMovementIfCompleted(savedSale);
-        } else if (wasCompleted) {
-            stockMovementServices.removeFromSale(savedSale);
-        }
+        createStockMovementIfCompleted(savedSale);
 
         return toResponseDTO(savedSale);
     }
 
-    public SaleResponseDTO cancel(Long id) {
+    public SaleResponseDTO cancel(Long id, SaleCancellationRequestDTO request) {
         logger.info("Canceling one sale!");
 
-        Sale entity = findSale(id);
-        if (entity.getStatus() == SaleStatus.PENDING) {
-            OperationAuthorization.requireOwnerAdminOrOwnDraft(entity.getAdmin().getUser().getId());
-        } else {
-            OperationAuthorization.requireOwnerOrAdmin();
+        Sale entity = findSaleForUpdate(id);
+        OperationAuthorization.requireOwnerOrAdmin();
+        if (entity.getStatus() == SaleStatus.CANCELED) {
+            throw new ConflictException("SALE_ALREADY_CANCELED", "This sale has already been canceled.");
         }
-        restoreStockIfCompleted(entity);
-        stockMovementServices.removeFromSale(entity);
+        if (entity.getStatus() != SaleStatus.COMPLETED) {
+            throw new ConflictException("SALE_NOT_COMPLETED", "Only completed sales can be canceled.");
+        }
+
+        String reason = request == null || request.getReason() == null ? "" : request.getReason().trim();
+        if (reason.isEmpty() || reason.length() > 255) {
+            throw new BusinessException("A cancellation reason between 1 and 255 characters is required!");
+        }
+
+        stockMovementServices.compensateSaleMovement(entity, reason);
+
         entity.setStatus(SaleStatus.CANCELED);
+        entity.setCanceledAt(LocalDateTime.now());
+        entity.setCanceledBy(findAdminFromToken());
+        entity.setCancellationReason(reason);
 
         return toResponseDTO(saleRepository.save(entity));
     }
 
     public void delete(Long id) {
-        OperationAuthorization.requireOwnerOrAdmin();
-        logger.info("Deleting one sale!");
-
-        Sale entity = findSale(id);
-        restoreStockIfCompleted(entity);
-        stockMovementServices.removeFromSale(entity);
+        Sale entity = findSaleForUpdate(id);
+        OperationAuthorization.requireOwnerAdminOrOwnDraft(entity.getAdmin().getUser().getId());
+        if (entity.getStatus() != SaleStatus.PENDING) {
+            throw new ConflictException("SALE_NOT_DISCARDABLE", "Only draft sales can be discarded.");
+        }
+        if (stockMovementServices.hasSaleMovement(entity)) {
+            throw new ConflictException("DRAFT_HAS_STOCK_MOVEMENT",
+                    "A draft with a stock movement cannot be discarded.");
+        }
+        logger.info("Discarding draft sale!");
         saleRepository.delete(entity);
     }
 
@@ -241,15 +260,21 @@ public class SaleServices {
         }
     }
 
-    private void restoreStockIfCompleted(Sale sale) {
-        if (sale.getStatus() != SaleStatus.COMPLETED) return;
+    private void assignSaleNumberWhenCompleted(Sale sale) {
+        if (sale.getStatus() != SaleStatus.COMPLETED || sale.getSaleNumber() != null) {
+            return;
+        }
 
-        if (!stockMovementServices.reverseFromSale(sale)) {
-            for (SaleItem item : sale.getItems()) {
-                Product product = item.getProduct();
-                product.setQuantity(product.getQuantity() + item.getQuantity());
-                productRepository.save(product);
-            }
+        Company company = companyRepository.findByIdForUpdate(currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No company found for sale numbering."));
+        long nextSaleNumber = company.getLastSaleNumber() + 1;
+        company.setLastSaleNumber(nextSaleNumber);
+        sale.setSaleNumber(nextSaleNumber);
+    }
+
+    private void validateRequestedStatus(SaleRequestDTO request) {
+        if (request.getStatus() == SaleStatus.CANCELED) {
+            throw new BusinessException("Use the sale cancellation operation to cancel a sale!");
         }
     }
 
@@ -264,6 +289,11 @@ public class SaleServices {
     private Administrator findAdminFromToken() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof TenantPrincipal principal) {
+            if (!currentCompany.getId().equals(principal.getCompanyId())
+                    || !membershipRepository.existsByCompanyIdAndUserIdAndActiveTrue(
+                    currentCompany.getId(), principal.getUserId())) {
+                throw new ResourceNotFoundException("Administrator not found in the active company!");
+            }
             return administratorRepository.findByUserId(principal.getUserId())
                     .orElseThrow(() -> new ResourceNotFoundException("Administrator not found!"));
         }
@@ -274,6 +304,11 @@ public class SaleServices {
 
     private Sale findSale(Long id) {
         return saleRepository.findByIdAndCompanyId(id, currentCompany.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No sale found for this ID!"));
+    }
+
+    private Sale findSaleForUpdate(Long id) {
+        return saleRepository.findByIdAndCompanyIdForUpdate(id, currentCompany.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No sale found for this ID!"));
     }
 
@@ -309,8 +344,20 @@ public class SaleServices {
         SaleResponseDTO dto = new SaleResponseDTO();
 
         dto.setId(entity.getId());
+        dto.setSaleNumber(entity.getSaleNumber());
         dto.setDate(entity.getDate());
         dto.setStatus(entity.getStatus());
+        dto.setCanceledAt(entity.getCanceledAt());
+        dto.setCancellationReason(entity.getCancellationReason());
+
+        if (entity.getCanceledBy() != null) {
+            dto.setCanceledById(entity.getCanceledBy().getId());
+            dto.setCanceledByLogin(entity.getCanceledBy().getLogin());
+            if (entity.getCanceledBy().getUser() != null) {
+                dto.setCanceledByName(entity.getCanceledBy().getUser().getFirstName() + " "
+                        + entity.getCanceledBy().getUser().getLastName());
+            }
+        }
         dto.setPaymentMethod(entity.getPaymentMethod());
         dto.setDiscount(entity.getDiscount());
         dto.setTotalValue(entity.getTotalValue());

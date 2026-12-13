@@ -58,6 +58,10 @@ public class StockMovement implements Serializable {
     @JoinColumn(name = "sale_id")
     private Sale sale;
 
+    @OneToOne
+    @JoinColumn(name = "reverses_movement_id", unique = true)
+    private StockMovement reversesMovement;
+
     @ManyToOne
     @JoinColumn(name = "admin_id", nullable = false)
     private Administrator admin;

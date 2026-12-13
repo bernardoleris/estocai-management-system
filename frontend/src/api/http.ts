@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from './contracts'
+import { localizeApiError } from './errorLocalization'
 
 const configuredBaseUrl = import.meta.env.VITE_API_URL?.trim()
 export const API_BASE_URL = (configuredBaseUrl || 'http://localhost:8080').replace(/\/$/, '')
@@ -7,13 +8,15 @@ export class ApiError extends Error {
   readonly status: number
   readonly details?: string
   readonly code?: string
+  readonly serverMessage: string
 
   constructor(message: string, status: number, details?: string, code?: string) {
-    super(message)
+    super(localizeApiError(code, status))
     this.name = 'ApiError'
     this.status = status
     this.details = details
     this.code = code
+    this.serverMessage = message
   }
 }
 

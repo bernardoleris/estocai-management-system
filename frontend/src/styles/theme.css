@@ -193,7 +193,7 @@ body {
   color: var(--green);
 }
 
-:root[data-theme='dark'] :is(.operation-type, .operation-exit, .operation-adjustment, .operation-sale, .alert-kind, .alert-disabled-tag, .alert-symbol) {
+:root[data-theme='dark'] :is(.operation-type, .operation-exit, .operation-adjustment, .operation-sale, .operation-reversal, .alert-kind, .alert-disabled-tag, .alert-symbol) {
   background-color: var(--surface-muted);
   color: var(--muted);
 }
@@ -209,6 +209,11 @@ body {
 }
 
 :root[data-theme='dark'] .operation-sale {
+  background-color: var(--info-bg);
+  color: var(--info);
+}
+
+:root[data-theme='dark'] .operation-reversal {
   background-color: var(--info-bg);
   color: var(--info);
 }

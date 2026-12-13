@@ -62,10 +62,9 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
     }
 
     try {
-      const latestProduct = product ? await request<Product>(`/products/${product.id}`) : null
       const saved = await request<Product>(product ? `/products/${product.id}` : '/products', {
         method: product ? 'PUT' : 'POST',
-        body: jsonBody({ ...payload, quantity: latestProduct?.quantity ?? payload.quantity }),
+        body: jsonBody(payload),
       })
       onSaved(saved)
     } catch (reason) {

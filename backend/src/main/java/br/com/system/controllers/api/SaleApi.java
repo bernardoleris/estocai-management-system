@@ -1,6 +1,7 @@
 package br.com.system.controllers.api;
 
 import br.com.system.data.dto.request.SaleRequestDTO;
+import br.com.system.data.dto.request.SaleCancellationRequestDTO;
 import br.com.system.data.dto.response.SaleResponseDTO;
 import br.com.system.enums.SaleStatus;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @Tag(name = "Sale", description = "Endpoints for sale management.")
 public interface SaleApi {
-    @Operation(summary = "List sales", description = "Returns all sales paginated.")
+    @Operation(summary = "List sales history", description = "Returns completed and canceled sales paginated; pending drafts are listed by status.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Sales found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
@@ -112,19 +113,22 @@ public interface SaleApi {
     })
     SaleResponseDTO update(@PathVariable("id") Long id, @RequestBody SaleRequestDTO sale);
 
-    @Operation(summary = "Cancel sale", description = "Cancels the sale.")
+    @Operation(summary = "Cancel sale", description = "Cancels a completed sale while preserving its stock movement history. A reason is required.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Sale cancelled successfully",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = SaleResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Cancellation reason is required", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted", content = @Content),
             @ApiResponse(responseCode = "404", description = "Sale not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Sale already canceled or its state conflicts", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
-    SaleResponseDTO cancel(@PathVariable("id") Long id);
+    SaleResponseDTO cancel(@PathVariable("id") Long id, @RequestBody SaleCancellationRequestDTO request);
 
-    @Operation(summary = "Delete sale", description = "Deletes the sale.")
+    @Operation(summary = "Discard draft", description = "Discards a pending sale draft.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Sale deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "204", description = "Draft discarded successfully", content = @Content),
             @ApiResponse(responseCode = "404", description = "Sale not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })

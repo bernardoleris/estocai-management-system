@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 class SaleControllerTest extends AbstractIntegrationTest {
 
@@ -30,6 +31,7 @@ class SaleControllerTest extends AbstractIntegrationTest {
                 .statusCode(201)
                 .body("id", notNullValue())
                 .body("status", equalTo("PENDING"))
+                .body("saleNumber", nullValue())
                 .body("paymentMethod", equalTo("PIX"))
                 .body("discount", equalTo(5.0F))
                 .body("totalValue", equalTo(35.0F))
@@ -60,6 +62,7 @@ class SaleControllerTest extends AbstractIntegrationTest {
                 .statusCode(201)
                 .body("id", notNullValue())
                 .body("status", equalTo("COMPLETED"))
+                .body("saleNumber", equalTo(1))
                 .body("paymentMethod", equalTo("CASH"))
                 .body("totalValue", equalTo(60.0F))
                 .body("items[0].unitPrice", equalTo(20.0F))
@@ -82,25 +85,118 @@ class SaleControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldCancelCompletedSaleAndRestoreProductQuantity() {
+    void shouldCancelCompletedSaleWithReasonAndKeepMovementHistory() {
         Long saleId = createCompletedSale(4);
 
         assertProductQuantity(6);
 
         given()
                 .auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"Cliente desistiu da compra\"}")
                 .when()
                 .patch("/sales/{id}/cancel", saleId)
                 .then()
                 .statusCode(200)
                 .body("id", equalTo(saleId.intValue()))
-                .body("status", equalTo("CANCELED"));
+                .body("status", equalTo("CANCELED"))
+                .body("saleNumber", equalTo(1))
+                .body("cancellationReason", equalTo("Cliente desistiu da compra"))
+                .body("canceledByLogin", notNullValue())
+                .body("canceledAt", notNullValue());
 
         assertProductQuantity(10);
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .when()
+                .get("/stock-movements/type/SALE")
+                .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(1))
+                .body("content[0].saleId", equalTo(saleId.intValue()));
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .when()
+                .get("/stock-movements/type/REVERSAL")
+                .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(1))
+                .body("content[0].reversesMovementId", notNullValue())
+                .body("content[0].reason", equalTo("Cliente desistiu da compra"));
     }
 
     @Test
-    void shouldUpdateCompletedSaleAndRecalculateProductQuantity() {
+    void shouldRejectBlankReasonAndPendingSaleCancellationWithoutChangingStock() {
+        Long completedSaleId = createCompletedSale(4);
+
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"   \"}")
+                .when()
+                .patch("/sales/{id}/cancel", completedSaleId)
+                .then()
+                .statusCode(400);
+        assertProductQuantity(6);
+
+        Long draftId = createSale("""
+                {
+                    "status": "PENDING",
+                    "paymentMethod": "PIX",
+                    "items": [{"productId": 1, "quantity": 1}]
+                }
+                """)
+                .statusCode(201)
+                .extract()
+                .jsonPath()
+                .getLong("id");
+
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"Abandono do rascunho\"}")
+                .when()
+                .patch("/sales/{id}/cancel", draftId)
+                .then()
+                .statusCode(409);
+        assertProductQuantity(6);
+    }
+
+    @Test
+    void shouldNotApplyCompensationTwiceWhenCompletedSaleIsCanceledRepeatedly() {
+        Long saleId = createCompletedSale(4);
+
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"Cancelamento autorizado\"}")
+                .when()
+                .patch("/sales/{id}/cancel", saleId)
+                .then()
+                .statusCode(200);
+
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"Retry\"}")
+                .when()
+                .patch("/sales/{id}/cancel", saleId)
+                .then()
+                .statusCode(409);
+
+        assertProductQuantity(10);
+        given()
+                .auth().oauth2(ownerAccessToken())
+                .when()
+                .get("/stock-movements/type/REVERSAL")
+                .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(1))
+                .body("content[0].reversesMovementId", notNullValue());
+    }
+
+    @Test
+    void shouldRejectUpdatingCompletedSaleAndKeepProductQuantity() {
         Long saleId = createCompletedSale(4);
 
         assertProductQuantity(6);
@@ -124,14 +220,9 @@ class SaleControllerTest extends AbstractIntegrationTest {
                 .when()
                 .put("/sales/{id}", saleId)
                 .then()
-                .statusCode(200)
-                .body("id", equalTo(saleId.intValue()))
-                .body("status", equalTo("COMPLETED"))
-                .body("paymentMethod", equalTo("DEBIT_CARD"))
-                .body("totalValue", equalTo(40.0F))
-                .body("items[0].quantity", equalTo(2));
+                .statusCode(409);
 
-        assertProductQuantity(8);
+        assertProductQuantity(6);
     }
 
     @Test

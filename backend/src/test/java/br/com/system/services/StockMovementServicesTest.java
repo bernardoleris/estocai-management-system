@@ -11,6 +11,7 @@ import br.com.system.model.Sale;
 import br.com.system.model.SaleItem;
 import br.com.system.model.StockMovement;
 import br.com.system.repository.StockMovementRepository;
+import br.com.system.security.CurrentCompany;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +35,9 @@ class StockMovementServicesTest {
 
     @Mock
     private InventoryService inventoryService;
+
+    @Mock
+    private CurrentCompany currentCompany;
 
     @InjectMocks
     private StockMovementServices stockMovementServices;
@@ -70,28 +74,6 @@ class StockMovementServicesTest {
             assertThat(item.getQuantity()).isEqualTo(2);
             assertThat(item.getStockMovement()).isSameAs(savedMovement);
         });
-    }
-
-    @Test
-    void shouldRestoreStockWhenReversingExistingSaleMovement() {
-        Product product = new Product();
-        StockMovement movement = new StockMovement();
-        movement.setType(MovementType.SALE);
-
-        br.com.system.model.StockMovementItem movementItem = new br.com.system.model.StockMovementItem();
-        movementItem.setProduct(product);
-        movementItem.setQuantity(2);
-        movement.getItems().add(movementItem);
-
-        Sale sale = new Sale();
-        sale.setId(10L);
-        sale.setCompany(company(1L));
-        when(stockMovementRepository.findBySaleIdAndCompanyId(10L, 1L)).thenReturn(Optional.of(movement));
-
-        boolean wasReversed = stockMovementServices.reverseFromSale(sale);
-
-        assertThat(wasReversed).isTrue();
-        verify(inventoryService).increase(product, 2);
     }
 
     @Test

@@ -1,12 +1,15 @@
 package br.com.system.services;
 
 import br.com.system.data.dto.request.SaleItemRequestDTO;
+import br.com.system.data.dto.request.SaleCancellationRequestDTO;
 import br.com.system.data.dto.request.SaleRequestDTO;
 import br.com.system.enums.Payment;
 import br.com.system.enums.SaleStatus;
 import br.com.system.exception.BusinessException;
+import br.com.system.exception.ConflictException;
 import br.com.system.model.Administrator;
 import br.com.system.model.Client;
+import br.com.system.model.Company;
 import br.com.system.model.Product;
 import br.com.system.model.UserEntity;
 import br.com.system.repository.AdministratorRepository;
@@ -129,6 +132,8 @@ class SaleServicesTest {
     @Test
     void shouldApplyStockMovementWhenCreatingCompletedSale() {
         prepareAuthenticatedAdministrator();
+        Company company = new Company();
+        when(companyRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(company));
         Product product = productWithPrice();
         when(productRepository.findByIdAndCompanyId(1L, 1L)).thenReturn(Optional.of(product));
         when(saleRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -161,7 +166,7 @@ class SaleServicesTest {
         br.com.system.model.Sale sale = new br.com.system.model.Sale();
         sale.setStatus(SaleStatus.PENDING);
         sale.setAdmin(prepareAuthenticatedAdministrator());
-        when(saleRepository.findByIdAndCompanyId(11L, 1L)).thenReturn(Optional.of(sale));
+        when(saleRepository.findByIdAndCompanyIdForUpdate(11L, 1L)).thenReturn(Optional.of(sale));
 
         Client inactiveClient = new Client();
         inactiveClient.setActive(false);
@@ -178,35 +183,43 @@ class SaleServicesTest {
     }
 
     @Test
-    void shouldRestoreStockAndRemoveMovementWhenCancelingCompletedSale() {
-        authenticateAsAdministrator();
+    void shouldCompensateAndAuditCompletedSaleCancellation() {
+        Administrator actor = prepareAuthenticatedAdministrator();
         br.com.system.model.Sale sale = new br.com.system.model.Sale();
         sale.setId(10L);
         sale.setStatus(SaleStatus.COMPLETED);
-        when(saleRepository.findByIdAndCompanyId(10L, 1L)).thenReturn(Optional.of(sale));
+        when(saleRepository.findByIdAndCompanyIdForUpdate(10L, 1L)).thenReturn(Optional.of(sale));
         when(saleRepository.save(sale)).thenReturn(sale);
+        SaleCancellationRequestDTO request = new SaleCancellationRequestDTO();
+        request.setReason("Cliente desistiu");
 
-        saleServices.cancel(10L);
+        saleServices.cancel(10L, request);
 
         assertThat(sale.getStatus()).isEqualTo(SaleStatus.CANCELED);
-        verify(stockMovementServices).reverseFromSale(sale);
-        verify(stockMovementServices).removeFromSale(sale);
+        assertThat(sale.getCanceledBy()).isSameAs(actor);
+        assertThat(sale.getCanceledAt()).isNotNull();
+        assertThat(sale.getCancellationReason()).isEqualTo("Cliente desistiu");
+        verify(stockMovementServices).compensateSaleMovement(sale, "Cliente desistiu");
         verify(saleRepository).save(sale);
     }
 
     @Test
-    void shouldRestoreStockAndRemoveMovementWhenDeletingCompletedSale() {
+    void shouldPreventDeletingCompletedSale() {
         authenticateAsAdministrator();
         br.com.system.model.Sale sale = new br.com.system.model.Sale();
         sale.setId(10L);
         sale.setStatus(SaleStatus.COMPLETED);
-        when(saleRepository.findByIdAndCompanyId(10L, 1L)).thenReturn(Optional.of(sale));
+        Administrator creator = new Administrator();
+        UserEntity creatorUser = new UserEntity();
+        creatorUser.setId(1L);
+        creator.setUser(creatorUser);
+        sale.setAdmin(creator);
+        when(saleRepository.findByIdAndCompanyIdForUpdate(10L, 1L)).thenReturn(Optional.of(sale));
 
-        saleServices.delete(10L);
+        assertThatThrownBy(() -> saleServices.delete(10L))
+                .isInstanceOf(ConflictException.class);
 
-        verify(stockMovementServices).reverseFromSale(sale);
-        verify(stockMovementServices).removeFromSale(sale);
-        verify(saleRepository).delete(sale);
+        verify(saleRepository, never()).delete(sale);
     }
 
     private Administrator prepareAuthenticatedAdministrator() {

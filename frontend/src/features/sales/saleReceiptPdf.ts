@@ -4,7 +4,7 @@ import type { CompanyReceiptData, Sale } from '../../api/contracts'
 import { formatCurrency, formatDocument } from '../../shared/formatters'
 
 const paymentLabels = { CASH: 'Dinheiro', PIX: 'Pix', CREDIT_CARD: 'Cartão de crédito', DEBIT_CARD: 'Cartão de débito' }
-const statusLabels = { PENDING: 'Pendente', COMPLETED: 'Concluída', CANCELED: 'Cancelada' }
+const statusLabels = { PENDING: 'Rascunho', COMPLETED: 'Concluída', CANCELED: 'Cancelada' }
 
 function formatDate(value: string, timezone: string) {
   return new Intl.DateTimeFormat('pt-BR', {
@@ -66,7 +66,7 @@ export function downloadSaleReceiptPdf(sale: Sale, company: CompanyReceiptData) 
   document.setFont('helvetica', 'normal')
   document.setFontSize(9)
   const half = (pageWidth - margin * 2) / 2
-  document.text(`Venda: #${sale.id}`, margin + 4, 69)
+  document.text(`Venda: #${sale.saleNumber ?? '—'}`, margin + 4, 69)
   document.text(`Situação: ${status}`, margin + half, 69)
   document.text(`Data: ${formatDate(sale.date, company.timezone)}`, margin + 4, 77)
   document.text(`Atendente: ${sale.adminName || sale.adminLogin || 'Não informado'}`, margin + half, 77, { maxWidth: half - 8 })
@@ -153,5 +153,5 @@ export function downloadSaleReceiptPdf(sale: Sale, company: CompanyReceiptData) 
     document.text(`Página ${page} de ${pageCount}`, pageWidth - margin, height - 11, { align: 'right' })
   }
 
-  document.save(`comprovante-venda-${sale.id}.pdf`)
+  document.save(`comprovante-venda-${sale.saleNumber ?? 'sem-numero'}.pdf`)
 }

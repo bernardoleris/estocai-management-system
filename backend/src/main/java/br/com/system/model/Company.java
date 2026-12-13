@@ -62,6 +62,9 @@ public class Company implements Serializable {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency = "BRL";
 
+    @Column(name = "last_sale_number", nullable = false)
+    private long lastSaleNumber;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
