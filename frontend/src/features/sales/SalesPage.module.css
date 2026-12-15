@@ -84,29 +84,40 @@
 .featureScope :global(.resume-sale-button) {
   min-height: 44px;
   padding: 0 12px;
-  color: var(--accent-strong, #167452);
+  border-color: color-mix(in srgb, var(--green) 24%, var(--line));
+  background: var(--green-soft);
+  color: var(--green);
   font-size: var(--type-caption);
   font-weight: 700;
   white-space: nowrap;
 }
 
+.featureScope :global(.resume-sale-button:hover:not(:disabled)) {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green-soft) 78%, var(--green) 8%);
+  color: var(--green);
+}
+
 .featureScope :global(.receipt-download-button) {
   min-height: 44px;
   padding: 0 12px;
-  border-color: var(--line);
-  background: var(--paper);
-  color: var(--ink);
+  border-color: color-mix(in srgb, var(--info) 22%, var(--line));
+  background: var(--info-bg);
+  color: var(--info);
   font-size: var(--type-caption);
   font-weight: 650;
   white-space: nowrap;
 }
 
 .featureScope :global(.receipt-download-button:hover:not(:disabled)) {
-  border-color: var(--muted);
-  background: var(--surface-hover);
-  color: var(--ink);
+  border-color: var(--info);
+  background: color-mix(in srgb, var(--info-bg) 78%, var(--info) 8%);
+  color: var(--info);
 }
 
+.featureScope :global(.resume-sale-button svg),
+.featureScope :global(.discard-draft-button svg),
+.featureScope :global(.cancel-sale-button svg),
 .featureScope :global(.receipt-download-button svg) {
   width: 16px;
   height: 16px;
@@ -489,16 +500,27 @@
 .featureScope :global(.cancel-sale-button) {
   min-height: 44px;
   padding: 0 12px;
-  color: var(--danger, #b42318);
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--line));
+  background: var(--danger-bg);
+  color: var(--danger);
   font-size: var(--type-caption);
   font-weight: 700;
   white-space: nowrap;
 }
 
+.featureScope :global(.cancel-sale-button:hover:not(:disabled)),
+.featureScope :global(.discard-draft-button:hover:not(:disabled)) {
+  border-color: var(--danger);
+  background: var(--danger-hover-bg);
+  color: var(--danger);
+}
+
 .featureScope :global(.discard-draft-button) {
   min-height: 44px;
   padding: 0 12px;
-  color: var(--muted);
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--line));
+  background: var(--danger-bg);
+  color: var(--danger);
   font-size: var(--type-caption);
   font-weight: 700;
 }

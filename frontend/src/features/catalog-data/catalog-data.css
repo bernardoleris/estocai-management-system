@@ -17,7 +17,7 @@
 .catalog-data-table th { padding: 14px 17px; background: #fafbfa; color: var(--muted); font-size: var(--type-caption); font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
 .catalog-data-table td { padding: 16px 17px; border-top: 1px solid #f0f2f1; color: #536057; font-size: var(--type-body-small); }
 .catalog-data-table td:first-child strong { color: #2f3c34; font-size: var(--type-body-small); }
-.catalog-reference-note { color: var(--muted) !important; font-size: var(--type-utility) !important; }
+.catalog-reference-note { display: flex; align-items: center; gap: 9px; color: var(--muted) !important; font-size: var(--type-utility) !important; }
 .catalog-data-actions { display: flex; justify-content: flex-end; gap: 12px; white-space: nowrap; }
 .catalog-data-actions .text-action { min-height: 44px; font-size: var(--type-utility); }
 .catalog-data-count { padding: 14px 20px; border-top: 1px solid #edf0ee; color: var(--muted); font-size: var(--type-caption); }
@@ -34,8 +34,6 @@
 .reference-form input:focus { border-color: #3b9e7f; box-shadow: 0 0 0 3px #1886661b; outline: none; }
 .reference-form > label small { color: var(--muted); font-size: var(--type-caption); font-weight: 400; text-align: right; }
 .reference-form .form-alert { margin: 0 28px 16px; }
-.reference-delete-button { border-color: #f0c6c2; background: #fff5f4; color: #a32b21; }
-.reference-delete-button:hover { border-color: #e6aaa4; background: #fde9e7; color: #8f2118; }
 .catalog-data-page button:focus-visible { outline: 3px solid #16826755; outline-offset: 2px; }
 @media (max-width: 900px) {
   .catalog-data-table-wrap { display: none; }
@@ -44,6 +42,7 @@
   .catalog-data-mobile-row > div:first-child { display: grid; min-width: 0; gap: 4px; }
   .catalog-data-mobile-row strong { overflow: hidden; color: #2f3c34; font-size: var(--type-body-small); text-overflow: ellipsis; }
   .catalog-data-mobile-row small { color: var(--muted); font-size: var(--type-caption); }
+  .catalog-data-mobile-row .catalog-reference-note { flex-wrap: wrap; gap: 6px; }
   .catalog-data-actions { gap: 8px; }
 }
 @media (max-width: 760px) {

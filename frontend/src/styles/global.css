@@ -19,7 +19,7 @@ button, a, select { -webkit-tap-highlight-color: transparent; touch-action: mani
 .data-card-header { background: var(--paper); }
 .button-primary, .button-secondary { transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 100ms ease; }
 .button-primary:focus-visible, .button-secondary:focus-visible, .global-sale-button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
-.status-completed { background: var(--green-soft); color: #15583f; }
+.status-completed { background: var(--green-soft); color: var(--green); }
 .status-pending { background: var(--warning-bg); color: var(--warning); }
 .status-canceled { background: var(--surface-hover); color: var(--muted); }
 th, td { font-variant-numeric: tabular-nums; }

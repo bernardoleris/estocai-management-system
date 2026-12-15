@@ -218,27 +218,6 @@
   white-space: nowrap;
 }
 
-.product-status {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 4px 9px;
-  border-radius: 100px;
-  font-size: var(--type-caption);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.product-status-active {
-  background: var(--green-soft);
-  color: var(--green);
-}
-
-.product-status-inactive {
-  background: var(--surface-muted);
-  color: var(--muted);
-}
-
 .product-actions {
   display: flex;
   align-items: center;
@@ -512,19 +491,6 @@
 
 .product-details-grid .product-detail-description {
   grid-column: 1 / -1;
-}
-
-.product-deactivate-confirm {
-  border-color: color-mix(in srgb, var(--danger) 24%, var(--line));
-  background: var(--danger-bg);
-  color: var(--danger);
-  box-shadow: none;
-}
-
-.product-deactivate-confirm:hover {
-  border-color: var(--danger);
-  background: var(--danger-hover-bg);
-  color: var(--danger);
 }
 
 @media (max-width: 900px) {

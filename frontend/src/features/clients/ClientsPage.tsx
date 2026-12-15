@@ -112,15 +112,15 @@ export function ClientsPage() {
               <td>{client.documentType} · {formatDocument(client.documentType, client.documentNumber)}</td>
               <td>{client.email}</td>
               <td>{formatPhone(client.phone)}</td>
-              <td><span className={`${styles.status} ${client.active ? styles.active : styles.inactive}`}>{client.active ? 'Ativo' : 'Inativo'}</span></td>
-              <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button>{canManageClientStatus && <><button className={`text-action ${client.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteClient(client)}>Excluir</button></>}</div></td>
+              <td><span className={`status-pill ${client.active ? 'status-active' : 'status-inactive'}`}>{client.active ? 'Ativo' : 'Inativo'}</span></td>
+              <td><div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button>{canManageClientStatus && <><button className={`text-action ${client.active ? 'text-action-warning' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteClient(client)}>Excluir</button></>}</div></td>
             </tr>)}</tbody>
           </table>
         </div>
         <div className={styles.mobileList}>{page.content.map((client) => <article className={styles.mobileRow} key={client.id}>
           <div className={styles.mobileIdentity}><strong>{client.firstName} {client.lastName}</strong><span>{client.documentType} · {formatDocument(client.documentType, client.documentNumber)}</span><a href={`mailto:${client.email}`}>{client.email}</a><span>{formatPhone(client.phone)}</span></div>
-          <span className={`${styles.status} ${client.active ? styles.active : styles.inactive}`}>{client.active ? 'Ativo' : 'Inativo'}</span>
-          <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button>{canManageClientStatus && <><button className={`text-action ${client.active ? 'text-action-danger' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteClient(client)}>Excluir</button></>}</div>
+          <span className={`status-pill ${client.active ? 'status-active' : 'status-inactive'}`}>{client.active ? 'Ativo' : 'Inativo'}</span>
+          <div className={styles.actions}><button className="text-action" type="button" onClick={() => setEditingClient(client)}>Editar</button>{canManageClientStatus && <><button className={`text-action ${client.active ? 'text-action-warning' : ''}`} type="button" onClick={() => setStatusClient(client)}>{client.active ? 'Desativar' : 'Ativar'}</button><button className="text-action text-action-danger" type="button" onClick={() => setDeleteClient(client)}>Excluir</button></>}</div>
         </article>)}</div>
         <div className={styles.pagination}>
           <span>{page?.totalElements ? `Página ${pageNumber + 1} de ${totalPages}` : 'Nenhum cliente'}</span>
@@ -140,7 +140,7 @@ export function ClientsPage() {
       <DialogConfirmationIcon>{statusClient.active ? '!' : '✓'}</DialogConfirmationIcon>
       <h2 id="client-status-title">{statusClient.active ? 'Desativar cliente?' : 'Ativar cliente?'}</h2>
       <p id="client-status-description"><strong>{statusClient.firstName} {statusClient.lastName}</strong> {statusClient.active ? 'não poderá ser selecionado em novas vendas.' : 'voltará a ficar disponível para novas vendas.'}</p>
-      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusClient(null)}>Cancelar</button><button className={`button-primary ${statusClient.active ? 'button-danger' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusClient.active ? 'Desativar cliente' : 'Ativar cliente'}</button></DialogFooter>
+      <DialogFooter><button className="button-secondary" type="button" disabled={savingStatus} onClick={() => setStatusClient(null)}>Cancelar</button><button className={`button-primary ${statusClient.active ? 'button-warning' : ''}`} type="button" aria-busy={savingStatus || undefined} disabled={savingStatus} onClick={() => void toggleStatus()}>{savingStatus ? 'Salvando…' : statusClient.active ? 'Desativar cliente' : 'Ativar cliente'}</button></DialogFooter>
     </Dialog>}
     {deleteClient && <Dialog labelledBy="client-delete-title" describedBy="client-delete-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingDelete} closeOnEscape={!savingDelete} onClose={() => { setDeleteClient(null); setDeleteError('') }}>
       <DialogConfirmationIcon>!</DialogConfirmationIcon>

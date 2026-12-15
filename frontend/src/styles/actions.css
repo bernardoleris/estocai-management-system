@@ -75,8 +75,64 @@
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.text-action-muted {
-  color: #7b6750;
+.text-action-info {
+  color: var(--info);
+}
+
+.text-action-info:hover:not(:disabled) {
+  color: var(--info);
+  background: var(--info-bg);
+}
+
+.text-action-warning {
+  color: var(--warning);
+}
+
+.text-action-warning:hover:not(:disabled) {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.status-pill {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-active,
+.status-completed {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.status-inactive,
+.status-canceled {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.status-pending {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.button-primary.button-warning {
+  border: 1px solid color-mix(in srgb, var(--warning) 24%, var(--line));
+  background: var(--warning-bg);
+  box-shadow: none;
+  color: var(--warning);
+}
+
+.button-primary.button-warning:hover:not(:disabled) {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning-bg) 72%, var(--warning) 8%);
+  color: var(--warning);
 }
 
 .text-action.text-action-danger {

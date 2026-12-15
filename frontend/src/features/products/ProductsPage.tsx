@@ -219,11 +219,11 @@ export function ProductsPage() {
   function productActions(product: Product) {
     return (
       <div className={cx('product-actions')}>
-        <button className={cx('text-action')} type="button" onClick={() => setDetailsProduct(product)}>Detalhes</button>
+        <button className={cx('text-action text-action-info')} type="button" onClick={() => setDetailsProduct(product)}>Detalhes</button>
         {canEditProducts && <>
           <button className={cx('text-action')} type="button" onClick={() => setFormProduct(product)}>Editar</button>
           {canManageReferences && <button
-            className={cx('text-action', product.active && 'text-action-danger')}
+            className={cx('text-action', product.active && 'text-action-warning')}
             type="button"
             disabled={changingProductId === product.id}
             onClick={() => product.active ? setProductToDeactivate(product) : void toggleProduct(product)}
@@ -291,7 +291,7 @@ export function ProductsPage() {
                   <td><div className={cx('product-name-cell')}><span>{product.brandName}</span><small>{product.supplierTradeName || 'Sem fornecedor'}</small></div></td>
                   <td><span className={cx('product-stock', product.quantity === 0 && 'product-stock-empty')}>{product.quantity} unid.</span></td>
                   <td className={cx('product-price')}>{formatCurrency.format(product.salePrice)}</td>
-                  <td><span className={cx('product-status', product.active ? 'product-status-active' : 'product-status-inactive')}>{product.active ? 'Ativo' : 'Inativo'}</span></td>
+                  <td><span className={cx('status-pill', product.active ? 'status-active' : 'status-inactive')}>{product.active ? 'Ativo' : 'Inativo'}</span></td>
                   <td>{productActions(product)}</td>
                 </tr>)}</tbody>
               </table>
@@ -299,7 +299,7 @@ export function ProductsPage() {
 
             <div className={cx('product-cards')}>
               {page.content.map((product) => <article className={cx('product-card')} key={product.id}>
-                <div className={cx('product-card-top')}><div className={cx('product-name-cell')}><strong>{product.name}</strong><small>{product.barcode || 'Sem código de barras'}</small></div><span className={cx('product-status', product.active ? 'product-status-active' : 'product-status-inactive')}>{product.active ? 'Ativo' : 'Inativo'}</span></div>
+                <div className={cx('product-card-top')}><div className={cx('product-name-cell')}><strong>{product.name}</strong><small>{product.barcode || 'Sem código de barras'}</small></div><span className={cx('status-pill', product.active ? 'status-active' : 'status-inactive')}>{product.active ? 'Ativo' : 'Inativo'}</span></div>
                 <div className={cx('product-card-meta')}><span>{product.categoryName}</span><span>{product.brandName}</span></div>
                 <div className={cx('product-card-bottom')}><span className={cx('product-stock', product.quantity === 0 && 'product-stock-empty')}>{product.quantity} unid. em estoque</span><strong className={cx('product-price')}>{formatCurrency.format(product.salePrice)}</strong></div>
                 {productActions(product)}
@@ -345,7 +345,7 @@ export function ProductsPage() {
 
       {detailsProduct && <Dialog labelledBy="product-details-title" variant="details" onClose={() => setDetailsProduct(null)}>
           <DialogHeader>
-            <div><span className={cx('eyebrow')}>DETALHES DO PRODUTO</span><h2 id="product-details-title">{detailsProduct.name}</h2><span className={cx('product-status', detailsProduct.active ? 'product-status-active' : 'product-status-inactive')}>{detailsProduct.active ? 'Ativo' : 'Inativo'}</span></div>
+          <div><span className={cx('eyebrow')}>DETALHES DO PRODUTO</span><h2 id="product-details-title">{detailsProduct.name}</h2><span className={cx('status-pill', detailsProduct.active ? 'status-active' : 'status-inactive')}>{detailsProduct.active ? 'Ativo' : 'Inativo'}</span></div>
             <button className={cx('icon-button')} type="button" aria-label="Fechar detalhes" onClick={() => setDetailsProduct(null)}>×</button>
           </DialogHeader>
           <dl className={cx('product-details-grid')}>
@@ -369,14 +369,14 @@ export function ProductsPage() {
           <DialogConfirmationIcon>!</DialogConfirmationIcon>
           <h2 id="deactivate-title">Desativar produto?</h2>
           <p id="deactivate-description"><strong>{productToDeactivate.name}</strong> deixará de aparecer nas novas vendas. Você pode reativá-lo depois.</p>
-          <DialogFooter><button className={cx('button-secondary')} type="button" onClick={() => setProductToDeactivate(null)}>Cancelar</button><button className={cx('button-primary button-danger product-deactivate-confirm')} type="button" aria-busy={changingProductId === productToDeactivate.id || undefined} disabled={changingProductId === productToDeactivate.id} onClick={() => void toggleProduct(productToDeactivate)}>{changingProductId === productToDeactivate.id ? 'Desativando…' : 'Desativar produto'}</button></DialogFooter>
+          <DialogFooter><button className={cx('button-secondary')} type="button" onClick={() => setProductToDeactivate(null)}>Cancelar</button><button className={cx('button-primary button-warning')} type="button" aria-busy={changingProductId === productToDeactivate.id || undefined} disabled={changingProductId === productToDeactivate.id} onClick={() => void toggleProduct(productToDeactivate)}>{changingProductId === productToDeactivate.id ? 'Desativando…' : 'Desativar produto'}</button></DialogFooter>
       </Dialog>}
       {deleteProduct && <Dialog labelledBy="product-delete-title" describedBy="product-delete-description" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => { setDeleteProduct(null); setDeleteError('') }}>
         <DialogConfirmationIcon>!</DialogConfirmationIcon>
         <h2 id="product-delete-title">Excluir produto definitivamente?</h2>
         <p id="product-delete-description"><strong>{deleteProduct.name}</strong> só pode ser excluído se não houver vendas, movimentações de estoque ou alertas vinculados. Com histórico, desative o produto para preservá-lo.</p>
         {deleteError && <DialogActionError message={deleteError} />}
-        <DialogFooter><button className={cx('button-secondary')} type="button" disabled={changingProductId === deleteProduct.id} onClick={() => { setDeleteProduct(null); setDeleteError('') }}>Fechar</button><button className={cx('button-primary button-danger product-deactivate-confirm')} type="button" aria-busy={changingProductId === deleteProduct.id || undefined} disabled={changingProductId === deleteProduct.id} onClick={() => void permanentlyDeleteProduct()}>{changingProductId === deleteProduct.id ? 'Excluindo…' : deleteError ? 'Tentar novamente' : 'Excluir produto'}</button></DialogFooter>
+        <DialogFooter><button className={cx('button-secondary')} type="button" disabled={changingProductId === deleteProduct.id} onClick={() => { setDeleteProduct(null); setDeleteError('') }}>Fechar</button><button className={cx('button-primary button-danger')} type="button" aria-busy={changingProductId === deleteProduct.id || undefined} disabled={changingProductId === deleteProduct.id} onClick={() => void permanentlyDeleteProduct()}>{changingProductId === deleteProduct.id ? 'Excluindo…' : deleteError ? 'Tentar novamente' : 'Excluir produto'}</button></DialogFooter>
       </Dialog>}
     </section>
   )

@@ -175,6 +175,44 @@ body {
   color: var(--danger);
 }
 
+:root[data-theme='dark'] .resume-sale-button {
+  border-color: color-mix(in srgb, var(--green) 30%, var(--line));
+  background-color: var(--green-soft);
+  color: var(--green);
+}
+
+:root[data-theme='dark'] .receipt-download-button,
+:root[data-theme='dark'] .reversal-action {
+  border-color: color-mix(in srgb, var(--info) 30%, var(--line));
+  background-color: var(--info-bg);
+  color: var(--info);
+}
+
+:root[data-theme='dark'] .cancel-sale-button,
+:root[data-theme='dark'] .discard-draft-button {
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+  background-color: var(--danger-bg);
+  color: var(--danger);
+}
+
+:root[data-theme='dark'] :is(.resume-sale-button:hover:not(:disabled)) {
+  border-color: currentColor;
+  background-color: var(--surface-hover);
+  color: var(--green);
+}
+
+:root[data-theme='dark'] :is(.receipt-download-button:hover:not(:disabled), .reversal-action:hover:not(:disabled)) {
+  border-color: currentColor;
+  background-color: var(--surface-hover);
+  color: var(--info);
+}
+
+:root[data-theme='dark'] :is(.cancel-sale-button:hover:not(:disabled), .discard-draft-button:hover:not(:disabled)) {
+  border-color: currentColor;
+  background-color: var(--surface-hover);
+  color: var(--danger);
+}
+
 :root[data-theme='dark'] :is(.form-alert, .notification-kind-empty, .alert-kind-empty, .alert-symbol-empty) {
   border-color: var(--danger);
   background-color: var(--danger-bg);
@@ -187,35 +225,25 @@ body {
   color: var(--green);
 }
 
-:root[data-theme='dark'] :is(.operations-empty-icon, .operation-entry, .product-result-selected, .product-stock-preserved, .product-selection-active) {
+:root[data-theme='dark'] :is(.operations-empty-icon, .product-result-selected, .product-stock-preserved, .product-selection-active) {
   border-color: var(--line);
   background-color: var(--green-soft);
   color: var(--green);
 }
 
-:root[data-theme='dark'] :is(.operation-type, .operation-exit, .operation-adjustment, .operation-sale, .operation-reversal, .alert-kind, .alert-disabled-tag, .alert-symbol) {
+:root[data-theme='dark'] :is(.alert-kind, .alert-disabled-tag, .alert-symbol) {
   background-color: var(--surface-muted);
   color: var(--muted);
 }
 
-:root[data-theme='dark'] :is(.operation-exit, .alert-kind-empty, .alert-symbol-empty) {
+:root[data-theme='dark'] :is(.alert-kind-empty, .alert-symbol-empty) {
   background-color: var(--danger-bg);
   color: var(--danger);
 }
 
-:root[data-theme='dark'] :is(.operation-adjustment, .alert-kind, .alert-symbol) {
+:root[data-theme='dark'] :is(.alert-kind, .alert-symbol) {
   background-color: var(--warning-bg);
   color: var(--warning);
-}
-
-:root[data-theme='dark'] .operation-sale {
-  background-color: var(--info-bg);
-  color: var(--info);
-}
-
-:root[data-theme='dark'] .operation-reversal {
-  background-color: var(--info-bg);
-  color: var(--info);
 }
 
 :root[data-theme='dark'] :is(.movement-cart, .product-selection, .cart-empty, .cart-line, .product-result) {
@@ -686,6 +714,20 @@ html[data-text-scale='larger'] .app-frame {
   border-radius: 5px;
   background-color: var(--surface-hover);
   color: var(--green);
+}
+
+:root[data-theme='dark'] .text-action-info:not(:disabled) { color: var(--info); }
+:root[data-theme='dark'] .text-action-info:hover:not(:disabled) { background-color: var(--info-bg); color: var(--info); }
+:root[data-theme='dark'] .text-action-warning:not(:disabled) { color: var(--warning); }
+:root[data-theme='dark'] .text-action-warning:hover:not(:disabled) { background-color: var(--warning-bg); color: var(--warning); }
+
+:root[data-theme='dark'] .movement-details-action:not(:disabled) {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .movement-details-action:hover:not(:disabled) {
+  background-color: var(--info-bg);
+  color: var(--info);
 }
 
 :root[data-theme='dark'] .text-action.text-action-danger:hover:not(:disabled) {

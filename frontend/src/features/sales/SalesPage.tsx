@@ -154,9 +154,9 @@ export function SalesPage() {
   function saleActionButtons(sale: Sale, mobile = false) {
     return <>
       {sale.status === 'COMPLETED' && <button className="button-secondary receipt-download-button" type="button" aria-busy={generatingReceiptId === sale.id || undefined} disabled={generatingReceiptId !== null} onClick={() => void downloadReceipt(sale)}><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2v9m0 0 3.5-3.5M10 11 6.5 7.5M4 12.5v3A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-3" /></svg>{generatingReceiptId === sale.id ? 'Gerando…' : mobile ? 'Baixar comprovante' : 'Baixar PDF'}</button>}
-      {sale.status === 'PENDING' && canResumeSale(sale) && <button className="button-secondary resume-sale-button" type="button" onClick={() => resumeSale(sale)}>Retomar rascunho</button>}
-      {canDiscardDraft(sale) && <button className="button-secondary discard-draft-button" type="button" onClick={() => { setDraftDiscardTarget(sale); setDraftDiscardError(''); setDraftDiscardConflict(false) }}>Descartar rascunho</button>}
-      {canCancelSale(sale) && <button className="button-secondary cancel-sale-button" type="button" onClick={() => openCancellation(sale)}>Cancelar venda</button>}
+      {sale.status === 'PENDING' && canResumeSale(sale) && <button className="button-secondary resume-sale-button" type="button" onClick={() => resumeSale(sale)}><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10a6 6 0 1 0 1.8-4.3L4 7.5"/><path d="M4 3.8v3.7h3.7"/></svg>Retomar rascunho</button>}
+      {canDiscardDraft(sale) && <button className="button-secondary discard-draft-button" type="button" onClick={() => { setDraftDiscardTarget(sale); setDraftDiscardError(''); setDraftDiscardConflict(false) }}><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M7 5.5V3.8h6v1.7m-7.5 0 .8 10.7h7.4l.8-10.7M8 8.5v5m4-5v5"/></svg>Descartar rascunho</button>}
+      {canCancelSale(sale) && <button className="button-secondary cancel-sale-button" type="button" onClick={() => openCancellation(sale)}><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="m7.5 7.5 5 5m0-5-5 5"/></svg>Cancelar venda</button>}
     </>
   }
 
