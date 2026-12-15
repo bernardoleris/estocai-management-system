@@ -1,4 +1,4 @@
-import { memo, startTransition, ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/http'
 import type { AvailableCompany, Sale, StockNotification } from '../api/contracts'
@@ -483,7 +483,7 @@ export function AppShell({ children }: PropsWithChildren) {
             </section>}
           </div>
         </header>
-        <div className="page-content" id="main-content" tabIndex={-1}><ViewTransition default="none" update="page-change"><div className="route-view">{children}</div></ViewTransition></div>
+        <div className="page-content" id="main-content" tabIndex={-1}>{children}</div>
       </main>
       <GlobalOperationActions onNewSale={openNewSale} onNewMovement={openNewMovement} />
       {saleOpen && <NewSaleDialog saleToResume={saleToResume} onClose={() => startTransition(() => { setSaleOpen(false); setSaleToResume(null) })} onCompleted={() => { startTransition(() => { setSaleOpen(false); setSaleToResume(null) }); window.dispatchEvent(new Event('estocai:sale-created')); if (location.pathname !== '/sales') navigate('/sales') }} />}
