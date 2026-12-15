@@ -13,6 +13,10 @@ spring:
     init:
       mode: never
 
+springdoc:
+  api-docs:
+    path: /api-docs
+
 security:
   jwt:
     secret: test-secret-key-for-testing-purposes-only

@@ -1,6 +1,7 @@
 package br.com.system.data.dto.request;
 
 import br.com.system.enums.AlertType;
+import br.com.system.validation.TextLimits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -32,7 +33,7 @@ public class AlertRequestDTO implements Serializable {
     private Integer minimumQuantity;
 
     @NotBlank(message = "Message is required")
-    @Size(max = 255, message = "Message must have at most 255 characters")
+    @Size(max = TextLimits.ALERT_MESSAGE, message = "Message must have at most " + TextLimits.ALERT_MESSAGE + " characters")
     private String message;
 
     public AlertRequestDTO() {}

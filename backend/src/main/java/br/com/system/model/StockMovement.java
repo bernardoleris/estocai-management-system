@@ -1,5 +1,6 @@
 package br.com.system.model;
 
+import br.com.system.validation.TextLimits;
 import br.com.system.enums.ExitReason;
 import br.com.system.enums.MovementType;
 import jakarta.persistence.*;
@@ -40,10 +41,10 @@ public class StockMovement implements Serializable {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
-    @Column(name = "reason")
+    @Column(name = "reason", length = TextLimits.STOCK_MOVEMENT_REASON)
     private String reason;
 
-    @Column(name = "observation")
+    @Column(name = "observation", length = TextLimits.STOCK_MOVEMENT_OBSERVATION)
     private String observation;
 
     @Enumerated(EnumType.STRING)

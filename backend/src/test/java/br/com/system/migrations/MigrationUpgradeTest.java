@@ -43,6 +43,13 @@ class MigrationUpgradeTest {
             assertTrue(columnExists(mysql, "sale", "cancellation_reason"));
             assertTrue(columnExists(mysql, "sale", "sale_number"));
             assertTrue(columnExists(mysql, "company", "last_sale_number"));
+            assertEquals(255, columnLength(mysql, "product", "description"));
+            assertEquals(200, columnLength(mysql, "sale", "notes"));
+            assertEquals(255, columnLength(mysql, "sale", "cancellation_reason"));
+            assertEquals(255, columnLength(mysql, "stock_movements", "reason"));
+            assertEquals(255, columnLength(mysql, "stock_movements", "observation"));
+            assertEquals(255, columnLength(mysql, "alert", "message"));
+            assertEquals(255, columnLength(mysql, "stock_notification", "message"));
         }
     }
 
@@ -55,6 +62,22 @@ class MigrationUpgradeTest {
             statement.setString(2, column);
             try (var result = statement.executeQuery()) {
                 return result.next() && result.getInt(1) == 1;
+            }
+        } catch (Exception exception) {
+            throw new IllegalStateException("Could not inspect upgraded schema", exception);
+        }
+    }
+
+    private int columnLength(MySQLContainer<?> mysql, String table, String column) {
+        try (var connection = mysql.createConnection("");
+             var statement = connection.prepareStatement(
+                     "SELECT character_maximum_length FROM information_schema.columns " +
+                             "WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?")) {
+            statement.setString(1, table);
+            statement.setString(2, column);
+            try (var result = statement.executeQuery()) {
+                if (!result.next()) throw new IllegalStateException("Column does not exist: " + table + "." + column);
+                return result.getInt(1);
             }
         } catch (Exception exception) {
             throw new IllegalStateException("Could not inspect upgraded schema", exception);

@@ -1,5 +1,6 @@
 package br.com.system.data.dto.request;
 
+import br.com.system.validation.TextLimits;
 import jakarta.validation.constraints.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -17,10 +18,10 @@ public class ProductRequestDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @NotBlank(message = "Name is required")
-    @Size(max = 100, message = "Name must have at most 100 characters")
+    @Size(max = TextLimits.PRODUCT_NAME, message = "Name must have at most " + TextLimits.PRODUCT_NAME + " characters")
     private String name;
 
-    @Size(max = 255, message = "Description must have at most 255 characters")
+    @Size(max = TextLimits.PRODUCT_DESCRIPTION, message = "Description must have at most " + TextLimits.PRODUCT_DESCRIPTION + " characters")
     private String description;
 
     @Size(max = 50, message = "Barcode must have at most 50 characters")

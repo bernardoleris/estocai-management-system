@@ -1,5 +1,6 @@
 package br.com.system.model;
 
+import br.com.system.validation.TextLimits;
 import br.com.system.enums.Payment;
 import br.com.system.enums.SaleStatus;
 import jakarta.persistence.*;
@@ -56,7 +57,7 @@ public class Sale implements Serializable {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
-    @Column(name = "notes", length = 200)
+    @Column(name = "notes", length = TextLimits.SALE_NOTES)
     private String notes;
 
     @Column(name = "canceled_at")
@@ -66,7 +67,7 @@ public class Sale implements Serializable {
     @JoinColumn(name = "canceled_by")
     private Administrator canceledBy;
 
-    @Column(name = "cancellation_reason", length = 255)
+    @Column(name = "cancellation_reason", length = TextLimits.SALE_CANCELLATION_REASON)
     private String cancellationReason;
 
     @ManyToOne(optional = false)

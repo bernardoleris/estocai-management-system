@@ -1,5 +1,6 @@
 package br.com.system.model;
 
+import br.com.system.validation.TextLimits;
 import br.com.system.enums.AlertType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -53,7 +54,7 @@ public class StockNotification implements Serializable {
     @Column(name = "minimum_quantity", nullable = false)
     private Integer minimumQuantity;
 
-    @Column(name = "message", nullable = false, length = 255)
+    @Column(name = "message", nullable = false, length = TextLimits.ALERT_MESSAGE)
     private String message;
 
     @Column(name = "quantity_at_trigger", nullable = false)

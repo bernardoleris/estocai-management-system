@@ -1,5 +1,6 @@
 package br.com.system.model;
 
+import br.com.system.validation.TextLimits;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -25,10 +26,10 @@ public class Product implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false, length = 100)
+    @Column(name = "name", nullable = false, length = TextLimits.PRODUCT_NAME)
     private String name;
 
-    @Column(name = "description", length = 255)
+    @Column(name = "description", length = TextLimits.PRODUCT_DESCRIPTION)
     private String description;
 
     @Column(name = "barcode", length = 50)

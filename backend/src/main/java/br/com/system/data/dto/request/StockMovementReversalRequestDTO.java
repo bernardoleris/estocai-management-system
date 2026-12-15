@@ -1,5 +1,6 @@
 package br.com.system.data.dto.request;
 
+import br.com.system.validation.TextLimits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -15,6 +16,7 @@ public class StockMovementReversalRequestDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @NotBlank(message = "Reversal reason is required")
-    @Size(max = 255, message = "Reversal reason must have at most 255 characters")
+    @Size(max = TextLimits.STOCK_MOVEMENT_REASON,
+            message = "Reversal reason must have at most " + TextLimits.STOCK_MOVEMENT_REASON + " characters")
     private String reason;
 }

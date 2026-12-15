@@ -25,6 +25,7 @@ import br.com.system.repository.CompanyMembershipRepository;
 import br.com.system.security.CurrentCompany;
 import br.com.system.security.OperationAuthorization;
 import br.com.system.security.TenantPrincipal;
+import br.com.system.validation.TextLimits;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -165,8 +166,9 @@ public class SaleServices {
         }
 
         String reason = request == null || request.getReason() == null ? "" : request.getReason().trim();
-        if (reason.isEmpty() || reason.length() > 255) {
-            throw new BusinessException("A cancellation reason between 1 and 255 characters is required!");
+        if (reason.isEmpty() || reason.length() > TextLimits.SALE_CANCELLATION_REASON) {
+            throw new BusinessException("A cancellation reason between 1 and "
+                    + TextLimits.SALE_CANCELLATION_REASON + " characters is required!");
         }
 
         stockMovementServices.compensateSaleMovement(entity, reason);

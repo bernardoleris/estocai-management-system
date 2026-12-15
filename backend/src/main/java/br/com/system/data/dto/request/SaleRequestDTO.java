@@ -2,6 +2,7 @@ package br.com.system.data.dto.request;
 
 import br.com.system.enums.Payment;
 import br.com.system.enums.SaleStatus;
+import br.com.system.validation.TextLimits;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -31,7 +32,7 @@ public class SaleRequestDTO implements Serializable {
     @PositiveOrZero(message = "Discount must be greater than or equal to zero")
     private BigDecimal discount;
 
-    @Size(max = 200, message = "Notes must have at most 200 characters")
+    @Size(max = TextLimits.SALE_NOTES, message = "Notes must have at most " + TextLimits.SALE_NOTES + " characters")
     private String notes;
 
     private Long clientId;

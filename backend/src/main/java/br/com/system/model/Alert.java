@@ -1,5 +1,6 @@
 package br.com.system.model;
 
+import br.com.system.validation.TextLimits;
 import br.com.system.enums.AlertType;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
@@ -40,7 +41,7 @@ public class Alert implements Serializable {
     @Column(name = "minimum_quantity", nullable = false)
     private Integer minimumQuantity;
 
-    @Column(name = "message", nullable = false, length = 255)
+    @Column(name = "message", nullable = false, length = TextLimits.ALERT_MESSAGE)
     private String message;
 
     @CreationTimestamp

@@ -2,6 +2,7 @@ package br.com.system.data.dto.request;
 
 import br.com.system.enums.ExitReason;
 import br.com.system.enums.MovementType;
+import br.com.system.validation.TextLimits;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -28,10 +29,10 @@ public class StockMovementRequestDTO implements Serializable {
 
     private ExitReason exitReason;
 
-    @Size(max = 255, message = "Reason must have at most 255 characters")
+    @Size(max = TextLimits.STOCK_MOVEMENT_REASON, message = "Reason must have at most " + TextLimits.STOCK_MOVEMENT_REASON + " characters")
     private String reason;
 
-    @Size(max = 255, message = "Observation must have at most 255 characters")
+    @Size(max = TextLimits.STOCK_MOVEMENT_OBSERVATION, message = "Observation must have at most " + TextLimits.STOCK_MOVEMENT_OBSERVATION + " characters")
     private String observation;
 
     @NotEmpty(message = "At least one item is required")

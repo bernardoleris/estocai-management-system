@@ -13,6 +13,7 @@ import br.com.system.repository.*;
 import br.com.system.security.CurrentCompany;
 import br.com.system.security.OperationAuthorization;
 import br.com.system.security.TenantPrincipal;
+import br.com.system.validation.TextLimits;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -212,6 +213,15 @@ public class StockMovementServices {
             throw new BusinessException("At least one item is required!");
         }
 
+        if (dto.getReason() != null && dto.getReason().length() > TextLimits.STOCK_MOVEMENT_REASON) {
+            throw new BusinessException("Reason must have at most " + TextLimits.STOCK_MOVEMENT_REASON + " characters!");
+        }
+        if (dto.getObservation() != null
+                && dto.getObservation().length() > TextLimits.STOCK_MOVEMENT_OBSERVATION) {
+            throw new BusinessException("Observation must have at most "
+                    + TextLimits.STOCK_MOVEMENT_OBSERVATION + " characters!");
+        }
+
         if (dto.getType() == MovementType.ADJUSTMENT &&
                 (dto.getReason() == null || dto.getReason().isBlank())) {
             throw new BusinessException("Reason is required for adjustments!");
@@ -276,8 +286,9 @@ public class StockMovementServices {
 
     private StockMovementResponseDTO createCompensation(StockMovement source, String reason, boolean allowSale) {
         String normalizedReason = reason == null ? "" : reason.trim();
-        if (normalizedReason.isEmpty() || normalizedReason.length() > 255) {
-            throw new BusinessException("A reversal reason between 1 and 255 characters is required!");
+        if (normalizedReason.isEmpty() || normalizedReason.length() > TextLimits.STOCK_MOVEMENT_REASON) {
+            throw new BusinessException("A reversal reason between 1 and "
+                    + TextLimits.STOCK_MOVEMENT_REASON + " characters is required!");
         }
         if (source.getType() == MovementType.REVERSAL ||
                 (source.getType() == MovementType.SALE && !allowSale)) {
