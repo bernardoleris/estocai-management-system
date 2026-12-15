@@ -538,6 +538,12 @@
   line-height: 1.4;
 }
 
+.featureScope :global(.sale-cancellation-text) {
+  color: var(--muted);
+  font-size: var(--type-caption);
+  line-height: 1.4;
+}
+
 .featureScope :global(.sale-cancellation-reason) {
   display: grid;
   gap: 7px;

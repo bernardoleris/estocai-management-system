@@ -7,6 +7,9 @@ import { useApiResource } from '../../shared/useApiResource'
 import { useSearchParams } from 'react-router-dom'
 import { Dialog, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { DialogActionError } from '../../shared/ui/DialogActionError'
+import { textLimits } from '../../shared/textLimits'
+import { CharacterLimitedField } from '../../shared/ui/CharacterLimitedField'
+import { TextPreview } from '../../shared/ui/TextPreview'
 import styles from './SalesPage.module.css'
 
 const statusLabel = { PENDING: 'Pendente', COMPLETED: 'Concluída', CANCELED: 'Cancelada' }
@@ -134,7 +137,7 @@ export function SalesPage() {
     if (sale.status !== 'CANCELED') return null
     const actor = sale.canceledByName || sale.canceledByLogin
     const when = sale.canceledAt ? formatMediumDateTime.format(new Date(sale.canceledAt)) : null
-    return <div className="sale-cancellation-audit"><small>{[actor && `Por ${actor}`, when && `em ${when}`].filter(Boolean).join(' ')}</small>{sale.cancellationReason && <small>Motivo: {sale.cancellationReason}</small>}</div>
+    return <div className="sale-cancellation-audit"><small>{[actor && `Por ${actor}`, when && `em ${when}`].filter(Boolean).join(' ')}</small>{sale.cancellationReason && <TextPreview className="sale-cancellation-text" text={`Motivo: ${sale.cancellationReason}`} lines={2} />}</div>
   }
 
   async function downloadReceipt(sale: Sale) {
@@ -203,7 +206,7 @@ export function SalesPage() {
     </div>
     {cancellationTarget && <Dialog labelledBy="sale-cancel-title" describedBy="sale-cancel-description" role="alertdialog" variant="confirmation" closeOnBackdrop={!savingCancellation} closeOnEscape={!savingCancellation} onClose={() => { setCancellationTarget(null); setCancellationError('') }}>
       <DialogHeader><div><span className="eyebrow">VENDA #{cancellationTarget.saleNumber ?? '—'}</span><h2 id="sale-cancel-title">Cancelar venda?</h2><p id="sale-cancel-description">A venda concluída será mantida no histórico. O estoque será compensado e a movimentação original continuará registrada.</p></div></DialogHeader>
-      <label className="sale-cancellation-reason">Motivo do cancelamento<textarea required maxLength={255} rows={3} value={cancellationReason} onChange={(event) => { setCancellationReason(event.target.value); setCancellationError(''); setCancellationConflict(false) }} placeholder="Descreva por que esta venda está sendo cancelada" /></label>
+      <CharacterLimitedField className="sale-cancellation-reason" label="Motivo do cancelamento" name="cancellationReason" required maxLength={textLimits.saleCancellationReason} rows={3} value={cancellationReason} onChange={(value) => { setCancellationReason(value); setCancellationError(''); setCancellationConflict(false) }} placeholder="Descreva por que esta venda está sendo cancelada" />
       {cancellationError && <DialogActionError message={cancellationError} />}
       <DialogFooter>{cancellationConflict && <button className="button-secondary" type="button" disabled={savingCancellation} onClick={() => { setCancellationTarget(null); setCancellationError(''); void load() }}>Atualizar vendas</button>}<button className="button-secondary" type="button" disabled={savingCancellation} onClick={() => { setCancellationTarget(null); setCancellationError('') }}>Voltar</button><button className="button-primary button-danger" type="button" aria-busy={savingCancellation || undefined} disabled={savingCancellation || !cancellationReason.trim()} onClick={() => void cancelSale()}>{savingCancellation ? 'Cancelando…' : 'Confirmar cancelamento'}</button></DialogFooter>
     </Dialog>}

@@ -29,10 +29,10 @@
 .catalog-data-mobile-list { display: none; }
 .reference-form-dialog { width: min(600px, 100%); }
 .reference-form { padding-top: 22px; }
-.reference-form > label { display: grid; gap: 8px; padding: 0 28px 24px; color: #4e5c54; font-size: var(--type-utility); font-weight: 650; }
+.reference-form > .reference-limited-field { padding: 0 28px 24px; }
+.reference-form .reference-limited-field > label { display: grid; gap: 8px; color: var(--ink); font-size: var(--type-utility); font-weight: 650; }
 .reference-form input { min-height: 46px; padding: 10px 12px; border: 1px solid #dfe6e1; border-radius: 8px; background: white; color: #29352e; font-size: var(--type-body-small); }
 .reference-form input:focus { border-color: #3b9e7f; box-shadow: 0 0 0 3px #1886661b; outline: none; }
-.reference-form > label small { color: var(--muted); font-size: var(--type-caption); font-weight: 400; text-align: right; }
 .reference-form .form-alert { margin: 0 28px 16px; }
 .catalog-data-page button:focus-visible { outline: 3px solid #16826755; outline-offset: 2px; }
 @media (max-width: 900px) {
@@ -56,7 +56,7 @@
   .catalog-data-mobile-row { align-items: flex-start; flex-direction: column; padding: 16px 17px; }
   .catalog-data-actions { width: 100%; justify-content: flex-start; padding-top: 8px; border-top: 1px solid #edf0ee; }
   .catalog-data-count { padding: 14px 17px; }
-  .reference-form > label { padding: 0 20px 22px; }
+  .reference-form > .reference-limited-field { padding: 0 20px 22px; }
   .reference-form .form-alert { margin-right: 20px; margin-left: 20px; }
   .catalog-data-page .operations-state { min-height: 240px; padding: 28px 18px; }
 }

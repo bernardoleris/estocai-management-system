@@ -133,11 +133,29 @@ export function downloadSaleReceiptPdf(sale: Sale, company: CompanyReceiptData) 
   if (sale.notes?.trim()) {
     y += 8
     document.setFont('helvetica', 'bold')
+    const pageHeight = document.internal.pageSize.getHeight()
+    const noteBottom = pageHeight - 24
+    const noteLines = document.splitTextToSize(sale.notes.trim(), pageWidth - margin * 2) as string[]
+    const lineHeight = 4.5
+    if (y + 9 + lineHeight > noteBottom) {
+      document.addPage()
+      y = 20
+    }
     document.text('Observações', margin, y)
-    y += 5
+    y += 5.5
     document.setFont('helvetica', 'normal')
-    const noteLines = document.splitTextToSize(sale.notes.trim(), pageWidth - margin * 2)
-    document.text(noteLines, margin, y)
+    for (const line of noteLines) {
+      if (y + lineHeight > noteBottom) {
+        document.addPage()
+        y = 20
+        document.setFont('helvetica', 'bold')
+        document.text('Observações (continuação)', margin, y)
+        y += 5.5
+        document.setFont('helvetica', 'normal')
+      }
+      document.text(line, margin, y)
+      y += lineHeight
+    }
   }
 
   const pageCount = document.getNumberOfPages()

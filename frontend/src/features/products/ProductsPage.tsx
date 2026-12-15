@@ -6,6 +6,7 @@ import { formatCurrency, formatShortDate } from '../../shared/formatters'
 import { useSearchParams } from 'react-router-dom'
 import { Dialog, DialogConfirmationIcon, DialogFooter, DialogHeader } from '../../shared/ui/Dialog'
 import { DialogActionError } from '../../shared/ui/DialogActionError'
+import { TextPreview } from '../../shared/ui/TextPreview'
 import { localizeDeleteError } from '../../shared/errorMessages'
 import { ThemedSelect } from '../../shared/ui/ThemedSelect'
 import { ProductFormDialog } from './components/ProductFormDialog'
@@ -357,7 +358,7 @@ export function ProductsPage() {
             <div><dt>Preço de compra</dt><dd>{formatCurrency.format(detailsProduct.purchasePrice)}</dd></div>
             <div><dt>Preço de venda</dt><dd>{formatCurrency.format(detailsProduct.salePrice)}</dd></div>
             <div><dt>Cadastrado em</dt><dd>{detailsProduct.createdAt ? formatShortDate.format(new Date(detailsProduct.createdAt)) : '—'}</dd></div>
-            <div className={cx('product-detail-description')}><dt>Descrição</dt><dd>{detailsProduct.description || 'Sem descrição.'}</dd></div>
+            <div className={cx('product-detail-description')}><dt>Descrição</dt><dd><TextPreview variant="full" text={detailsProduct.description || 'Sem descrição.'} /></dd></div>
           </dl>
           <DialogFooter>
             <button className={cx('button-secondary')} type="button" onClick={() => setDetailsProduct(null)}>Fechar</button>

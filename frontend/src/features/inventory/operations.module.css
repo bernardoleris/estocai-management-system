@@ -370,6 +370,21 @@
   overflow-wrap: anywhere;
 }
 
+.featureScope :global(.movement-detail-long-text) {
+  min-width: 0;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+
+.featureScope :global(.movement-detail-long-text > strong) {
+  display: block;
+}
+
+.featureScope :global(.movement-detail-long-text p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .featureScope :global(.movement-detail-content h3) {
   margin: 20px 0 8px;
   color: #2f3c34;

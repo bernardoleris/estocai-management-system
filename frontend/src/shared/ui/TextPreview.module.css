@@ -1,0 +1,45 @@
+.preview {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  min-width: 0;
+  margin: 0;
+  max-height: calc(1.5em * var(--preview-lines, 2));
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.content.full,
+.content.expanded {
+  max-height: none;
+  overflow: visible;
+}
+
+.toggle {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}

@@ -3,6 +3,8 @@ import { ApiError, jsonBody } from '../../../api/http'
 import type { NamedOption, Product, ProductRequest, SupplierOption } from '../../../api/contracts'
 import { useAuth } from '../../../auth/useAuth'
 import { Dialog, DialogFooter, DialogHeader } from '../../../shared/ui/Dialog'
+import { textLimits } from '../../../shared/textLimits'
+import { CharacterLimitedField } from '../../../shared/ui/CharacterLimitedField'
 import { ThemedSelect } from '../../../shared/ui/ThemedSelect'
 import styles from '../ProductsPage.module.css'
 
@@ -42,6 +44,11 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    if (!name.trim()) {
+      setError('Informe o nome do produto.')
+      document.getElementById('product-name')?.focus()
+      return
+    }
     if (canEditReferences && (!categoryId || !brandId)) {
       setError(!categoryId ? 'Selecione uma categoria para o produto.' : 'Selecione uma marca para o produto.')
       document.getElementById(!categoryId ? 'product-category' : 'product-brand')?.focus()
@@ -93,9 +100,7 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
           {error && <div className={cx('form-alert')} role="alert">{error}</div>}
 
           <div className={cx('product-form-grid')}>
-            <label className={cx('product-form-wide')}>Nome do produto
-              <input name="name" autoComplete="off" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Café em grãos 500 g" />
-            </label>
+            <CharacterLimitedField as="input" id="product-name" className={cx('product-form-wide')} label="Nome do produto" name="name" autoComplete="off" required maxLength={textLimits.productName} value={name} onChange={setName} placeholder="Ex.: Café em grãos 500 g" />
             <label>Código de barras
               <input name="barcode" autoComplete="off" maxLength={50} value={barcode} onChange={(event) => setBarcode(event.target.value)} placeholder="Opcional" />
             </label>
@@ -121,9 +126,7 @@ export function ProductFormDialog({ product, categories, brands, suppliers, canE
                 <input name="initialQuantity" required type="number" min="0" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
               </label>
             )}
-            <label className={cx('product-form-wide')}>Descrição
-              <textarea name="description" maxLength={255} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Detalhes opcionais do produto" />
-            </label>
+            <CharacterLimitedField className={cx('product-form-wide')} label="Descrição" name="description" maxLength={textLimits.productDescription} rows={3} value={description} onChange={setDescription} placeholder="Detalhes opcionais do produto" />
           </div>
 
           <DialogFooter>
