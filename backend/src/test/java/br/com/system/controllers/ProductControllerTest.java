@@ -4,11 +4,44 @@ import br.com.system.support.AbstractIntegrationTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 class ProductControllerTest extends AbstractIntegrationTest {
+
+    @Test
+    void shouldPreserveConcurrentStockDecreaseWhenProductIsUpdated() throws Exception {
+        String token = ownerAccessToken();
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> sale = executor.submit(() -> createCompletedSaleConcurrently(ready, start, token));
+            Future<Integer> productUpdate = executor.submit(() -> updateProductConcurrently(ready, start, token));
+
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            assertThat(List.of(sale.get(15, TimeUnit.SECONDS), productUpdate.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(201, 200);
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+
+        given().auth().oauth2(ownerAccessToken()).when().get("/products/{id}", 1)
+                .then().statusCode(200)
+                .body("name", equalTo("Updated During Sale"))
+                .body("quantity", equalTo(6));
+    }
 
     @Test
     void shouldCreateProductWithItsRelationships() {
@@ -174,5 +207,39 @@ class ProductControllerTest extends AbstractIntegrationTest {
                     "supplierId": 1
                 }
                 """.formatted(name, barcode, quantity);
+    }
+
+    private int createCompletedSaleConcurrently(CountDownLatch ready, CountDownLatch start, String token)
+            throws Exception {
+        ready.countDown();
+        awaitConcurrentStart(start);
+        return given().auth().oauth2(token)
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                            "status": "COMPLETED",
+                            "paymentMethod": "PIX",
+                            "items": [{"productId": 1, "quantity": 4}]
+                        }
+                        """)
+                .when().post("/sales")
+                .then().extract().statusCode();
+    }
+
+    private int updateProductConcurrently(CountDownLatch ready, CountDownLatch start, String token)
+            throws Exception {
+        ready.countDown();
+        awaitConcurrentStart(start);
+        return given().auth().oauth2(token)
+                .contentType(ContentType.JSON)
+                .body(productBody("Updated During Sale", "7890000000008", 25))
+                .when().put("/products/{id}", 1)
+                .then().extract().statusCode();
+    }
+
+    private void awaitConcurrentStart(CountDownLatch start) throws InterruptedException {
+        if (!start.await(5, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Concurrent product operation did not start in time.");
+        }
     }
 }

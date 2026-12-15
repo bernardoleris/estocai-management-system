@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,6 +129,7 @@ public class StockMovementServices {
 
         List<StockMovementItem> items = buildItems(dto.getItems(), entity);
         entity.setItems(items);
+        applyInventoryChanges(entity.getType(), items);
 
         return toResponseDTO(stockMovementRepository.save(entity));
     }
@@ -146,7 +148,7 @@ public class StockMovementServices {
             throw new ResourceNotFoundException("No sale found in the active company!");
         }
         StockMovement source = stockMovementRepository
-                .findBySaleIdAndCompanyIdForUpdate(sale.getId(), currentCompany.getId())
+                .findBySaleIdAndCompanyId(sale.getId(), currentCompany.getId())
                 .orElseThrow(() -> new ConflictException("SALE_STOCK_MOVEMENT_MISSING",
                         "Completed sale has no stock movement; stock was not changed."));
         return createCompensation(source, reason, true);
@@ -163,9 +165,7 @@ public class StockMovementServices {
         logger.info("Creating stock movement from sale!");
 
         StockMovement entity = buildSaleMovement(sale);
-        for (StockMovementItem item : entity.getItems()) {
-            inventoryService.decrease(item.getProduct(), item.getQuantity());
-        }
+        applyInventoryChanges(entity.getType(), entity.getItems());
 
         stockMovementRepository.save(entity);
     }
@@ -176,9 +176,7 @@ public class StockMovementServices {
                 .ifPresentOrElse(movement -> {
                     movement.getItems().clear();
                     movement.getItems().addAll(buildSaleItems(sale, movement));
-                    for (StockMovementItem item : movement.getItems()) {
-                        inventoryService.decrease(item.getProduct(), item.getQuantity());
-                    }
+                    applyInventoryChanges(movement.getType(), movement.getItems());
                     stockMovementRepository.save(movement);
                 }, () -> createFromSale(sale));
     }
@@ -245,17 +243,26 @@ public class StockMovementServices {
             item.setStockMovement(movement);
             item.setProduct(product);
             item.setQuantity(quantity);
-
-            switch (movement.getType()) {
-                case ENTRY -> inventoryService.increase(product, quantity);
-                case EXIT -> inventoryService.decrease(product, quantity);
-                case ADJUSTMENT -> applyAdjustment(item, product, quantity);
-            }
-
             items.add(item);
         }
 
         return items;
+    }
+
+    private void applyInventoryChanges(MovementType type, List<StockMovementItem> items) {
+        items.stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .forEach(item -> {
+                    Product product = item.getProduct();
+                    int quantity = item.getQuantity();
+                    switch (type) {
+                        case ENTRY -> inventoryService.increase(product, quantity);
+                        case EXIT, SALE -> inventoryService.decrease(product, quantity);
+                        case ADJUSTMENT -> applyAdjustment(item, product, quantity);
+                        case REVERSAL -> throw new IllegalStateException(
+                                "Reversal inventory changes must use the compensation flow.");
+                    }
+                });
     }
 
     private void applyAdjustment(StockMovementItem item, Product product, int quantityReal) {

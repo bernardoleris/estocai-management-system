@@ -29,11 +29,6 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
     Optional<StockMovement> findByIdAndCompanyIdForUpdate(
             @Param("id") Long id, @Param("companyId") Long companyId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT movement FROM StockMovement movement WHERE movement.sale.id = :saleId AND movement.company.id = :companyId")
-    Optional<StockMovement> findBySaleIdAndCompanyIdForUpdate(
-            @Param("saleId") Long saleId, @Param("companyId") Long companyId);
-
     boolean existsByReversesMovementIdAndCompanyId(Long reversesMovementId, Long companyId);
 
     @Query("SELECT movement.reversesMovement.id AS sourceId, movement.id AS reversalId " +

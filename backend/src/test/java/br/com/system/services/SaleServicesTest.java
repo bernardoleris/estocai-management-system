@@ -133,7 +133,8 @@ class SaleServicesTest {
     void shouldApplyStockMovementWhenCreatingCompletedSale() {
         prepareAuthenticatedAdministrator();
         Company company = new Company();
-        when(companyRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(company));
+        when(companyRepository.findLastSaleNumberByIdForUpdate(1L)).thenReturn(Optional.of(0L));
+        when(companyRepository.getReferenceById(1L)).thenReturn(company);
         Product product = productWithPrice();
         when(productRepository.findByIdAndCompanyId(1L, 1L)).thenReturn(Optional.of(product));
         when(saleRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -145,6 +146,8 @@ class SaleServicesTest {
                 org.mockito.ArgumentCaptor.forClass(br.com.system.model.Sale.class);
         verify(stockMovementServices).applyOrCreateFromSale(saleCaptor.capture());
         assertThat(saleCaptor.getValue().getStatus()).isEqualTo(SaleStatus.COMPLETED);
+        assertThat(saleCaptor.getValue().getSaleNumber()).isEqualTo(1L);
+        assertThat(company.getLastSaleNumber()).isEqualTo(1L);
         assertThat(saleCaptor.getValue().getItems()).singleElement()
                 .satisfies(item -> assertThat(item.getQuantity()).isEqualTo(2));
     }

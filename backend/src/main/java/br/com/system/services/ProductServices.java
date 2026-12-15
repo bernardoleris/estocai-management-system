@@ -143,17 +143,25 @@ public class ProductServices {
     public ProductResponseDTO update(Long id, ProductRequestDTO product) {
         logger.info("Updating one product!");
 
-        Product entity = productRepository.findByIdAndCompanyIdForUpdate(id, currentCompany.getId())
+        Long companyId = currentCompany.getId();
+        productRepository.findByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("No product found for this ID!"));
 
         if (product.getBarcode() != null &&
-                productRepository.existsByCompanyIdAndBarcodeAndIdNot(currentCompany.getId(), product.getBarcode(), id)) {
+                productRepository.existsByCompanyIdAndBarcodeAndIdNot(companyId, product.getBarcode(), id)) {
             throw new DuplicateResourceException("Barcode already registered!");
         }
 
-        setProductFields(entity, product);
+        Category category = findCategory(product.getCategoryId());
+        Brand brand = findBrand(product.getBrandId());
+        Supplier supplier = product.getSupplierId() == null ? null : findSupplier(product.getSupplierId());
 
-        return toResponseDTO(productRepository.save(entity));
+        companyRepository.lockCompanyForProductCatalogUpdate(companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No company found for product update."));
+        productRepository.updateCatalogFields(id, companyId, product.getName(), product.getDescription(),
+                product.getBarcode(), product.getPurchasePrice(), product.getSalePrice(), category, brand, supplier);
+
+        return toResponseDTO(findProduct(id));
     }
 
     @Transactional
