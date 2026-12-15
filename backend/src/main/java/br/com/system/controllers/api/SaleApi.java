@@ -1,7 +1,7 @@
 package br.com.system.controllers.api;
 
-import br.com.system.data.dto.request.SaleRequestDTO;
 import br.com.system.data.dto.request.SaleCancellationRequestDTO;
+import br.com.system.data.dto.request.SaleRequestDTO;
 import br.com.system.data.dto.response.SaleResponseDTO;
 import br.com.system.enums.SaleStatus;
 import io.swagger.v3.oas.annotations.Operation;
@@ -129,7 +129,9 @@ public interface SaleApi {
     @Operation(summary = "Discard draft", description = "Discards a pending sale draft.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Draft discarded successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only the draft creator or a company owner/administrator may discard it", content = @Content),
             @ApiResponse(responseCode = "404", description = "Sale not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Sale is not a pending draft or has stock history", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     ResponseEntity<?> delete(@PathVariable("id") Long id);

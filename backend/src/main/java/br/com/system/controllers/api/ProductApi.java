@@ -142,6 +142,7 @@ public interface ProductApi {
     @Operation(summary = "Delete product", description = "Deletes the product if it has no linked records.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Product deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may delete products", content = @Content),
             @ApiResponse(responseCode = "409", description = "Product has linked records", content = @Content),
             @ApiResponse(responseCode = "404", description = "Product not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
@@ -151,6 +152,7 @@ public interface ProductApi {
     @Operation(summary = "Toggle product active flag", description = "Toggles the active flag for the product.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Product updated successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted", content = @Content),
             @ApiResponse(responseCode = "404", description = "Product not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })

@@ -43,7 +43,9 @@ public interface SaleItemApi {
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = SaleItemResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Invalid request", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted for this sale", content = @Content),
             @ApiResponse(responseCode = "404", description = "Sale not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Sale is not editable", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     ResponseEntity<SaleItemResponseDTO> create(@PathVariable("saleId") Long saleId, @RequestBody SaleItemRequestDTO item);
@@ -54,7 +56,9 @@ public interface SaleItemApi {
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = SaleItemResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Invalid request", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted for this sale", content = @Content),
             @ApiResponse(responseCode = "404", description = "Sale item not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Sale is not editable", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     SaleItemResponseDTO update(
@@ -65,7 +69,9 @@ public interface SaleItemApi {
     @Operation(summary = "Delete sale item", description = "Deletes the sale item.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Sale item deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted for this sale", content = @Content),
             @ApiResponse(responseCode = "404", description = "Sale item not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Sale is not editable", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })
     ResponseEntity<?> delete(@PathVariable("saleId") Long saleId, @PathVariable("itemId") Long itemId);

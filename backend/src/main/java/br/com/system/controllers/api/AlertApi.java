@@ -111,6 +111,7 @@ public interface AlertApi {
     @Operation(summary = "Deactivate alert", description = "Deactivates the rule while preserving its notification history.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Alert deactivated successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only the creator or a company owner/administrator may deactivate this alert", content = @Content),
             @ApiResponse(responseCode = "404", description = "Alert not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })

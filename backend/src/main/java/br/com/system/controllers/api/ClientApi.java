@@ -22,6 +22,7 @@ public interface ClientApi {
     @Operation(summary = "Delete client", description = "Permanently deletes a client without sales and removes the client's exclusive address.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Client deleted", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may delete clients", content = @Content),
             @ApiResponse(responseCode = "404", description = "Client not found", content = @Content),
             @ApiResponse(responseCode = "409", description = "Client has sales or an integrity conflict", content = @Content)
     })
@@ -72,6 +73,7 @@ public interface ClientApi {
     @Operation(summary = "Toggle client active flag", description = "Toggles the commercial status of the client. This does not change any system account.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Client updated successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted", content = @Content),
             @ApiResponse(responseCode = "404", description = "Client not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })

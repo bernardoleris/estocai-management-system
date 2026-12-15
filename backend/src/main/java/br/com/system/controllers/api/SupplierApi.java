@@ -22,6 +22,7 @@ public interface SupplierApi {
     @Operation(summary = "Delete supplier", description = "Deletes a supplier when it has no stock movement history and clears its product links atomically.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Supplier deleted", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may delete suppliers", content = @Content),
             @ApiResponse(responseCode = "404", description = "Supplier not found", content = @Content),
             @ApiResponse(responseCode = "409", description = "Supplier has movement history or an integrity conflict", content = @Content)
     })
@@ -49,6 +50,7 @@ public interface SupplierApi {
     @Operation(summary = "Toggle supplier active flag", description = "Toggles the active flag for the supplier.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Supplier updated successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Operation not permitted", content = @Content),
             @ApiResponse(responseCode = "404", description = "Supplier not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
     })

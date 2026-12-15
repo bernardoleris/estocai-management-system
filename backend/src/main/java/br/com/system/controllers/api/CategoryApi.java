@@ -57,6 +57,7 @@ public interface CategoryApi {
     @Operation(summary = "Delete category", description = "Deletes the category.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Category deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may delete categories", content = @Content),
             @ApiResponse(responseCode = "409", description = "Category has linked products", content = @Content),
             @ApiResponse(responseCode = "404", description = "Category not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
@@ -66,6 +67,7 @@ public interface CategoryApi {
     @Operation(summary = "Toggle category status", description = "Activates or deactivates a category only when no products are linked.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Category status changed", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may change category status", content = @Content),
             @ApiResponse(responseCode = "404", description = "Category not found", content = @Content),
             @ApiResponse(responseCode = "409", description = "Category has linked products", content = @Content)
     })

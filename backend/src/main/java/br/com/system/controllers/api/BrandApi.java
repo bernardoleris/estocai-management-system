@@ -57,6 +57,7 @@ public interface BrandApi {
     @Operation(summary = "Delete brand", description = "Deletes the brand.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Brand deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may delete brands", content = @Content),
             @ApiResponse(responseCode = "409", description = "Brand has linked products", content = @Content),
             @ApiResponse(responseCode = "404", description = "Brand not found", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
@@ -66,6 +67,7 @@ public interface BrandApi {
     @Operation(summary = "Toggle brand status", description = "Activates or deactivates a brand only when no products are linked.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Brand status changed", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Only company owners and administrators may change brand status", content = @Content),
             @ApiResponse(responseCode = "404", description = "Brand not found", content = @Content),
             @ApiResponse(responseCode = "409", description = "Brand has linked products", content = @Content)
     })
