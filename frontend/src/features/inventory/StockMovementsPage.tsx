@@ -12,6 +12,13 @@ import styles from './operations.module.css'
 
 const movementNames: Record<MovementType, string> = { ENTRY: 'Entrada', EXIT: 'Saída', ADJUSTMENT: 'Ajuste', SALE: 'Venda', REVERSAL: 'Estorno' }
 const exitNames: Record<ExitReason, string> = { DAMAGED: 'Danificado', EXPIRED: 'Vencido', DONATED: 'Brinde ou doação', LOST: 'Perda ou furto', OTHER: 'Outro' }
+
+function MovementActionIcon({ action }: { action: 'details' | 'reverse' }) {
+  return action === 'details'
+    ? <svg className="operation-action-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 10s2.8-5 8-5 8 5 8 5-2.8 5-8 5-8-5-8-5Z"/><circle cx="10" cy="10" r="2"/></svg>
+    : <svg className="operation-action-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 7V3m0 0h4M4 3l3.2 3.2A6 6 0 0 1 17 10"/><path d="M16 13v4m0 0h-4m4 0-3.2-3.2A6 6 0 0 1 3 10"/></svg>
+}
+
 export function StockMovementsPage() {
   const { request, session } = useAuth()
   const canManageDestructiveActions = session?.role === 'COMPANY_OWNER' || session?.role === 'ADMIN'
@@ -19,11 +26,12 @@ export function StockMovementsPage() {
   const pageNumber = Math.max(0, Number.parseInt(searchParams.get('page') ?? '0', 10) || 0)
   const filterValue = searchParams.get('type') ?? ''
   const filter: MovementType | '' = ['ENTRY', 'EXIT', 'ADJUSTMENT', 'SALE', 'REVERSAL'].includes(filterValue) ? filterValue as MovementType : ''
-  const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const formOpen = searchParams.get('new') === '1'
   const [detail, setDetail] = useState<StockMovement | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<StockMovement | null>(null)
+  const [reversalTarget, setReversalTarget] = useState<StockMovement | null>(null)
+  const [reversalReason, setReversalReason] = useState('')
+  const [reversalError, setReversalError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const base = filter ? `/stock-movements/type/${filter}` : '/stock-movements'
@@ -33,10 +41,9 @@ export function StockMovementsPage() {
     session?.companyId,
     'Não foi possível carregar as movimentações.',
   )
-  const error = actionError || loadError
+  const error = loadError
 
   function retryLoad() {
-    setActionError('')
     refresh()
   }
 
@@ -87,15 +94,40 @@ export function StockMovementsPage() {
     return `${item.quantity} un.`
   }
 
-  async function deleteMovement() {
-    if (!deleteTarget) return
-    setBusy(true); setActionError('')
+  function closeReversal() {
+    setReversalTarget(null)
+    setReversalReason('')
+    setReversalError('')
+  }
+
+  async function reverseMovement(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!reversalTarget) return
+    const reason = reversalReason.trim()
+    if (!reason) {
+      setReversalError('Informe o motivo do estorno.')
+      window.requestAnimationFrame(() => document.getElementById('movement-reversal-reason')?.focus())
+      return
+    }
+    if (reason.length > 255) {
+      setReversalError('O motivo deve ter no máximo 255 caracteres.')
+      window.requestAnimationFrame(() => document.getElementById('movement-reversal-reason')?.focus())
+      return
+    }
+
+    setBusy(true)
+    setReversalError('')
     try {
-      await request<void>(`/stock-movements/${deleteTarget.id}`, { method: 'DELETE' })
-      setNotice('Movimentação removida e estoque atualizado.')
-      setDeleteTarget(null); refresh()
+      await request<StockMovement>(`/stock-movements/${reversalTarget.id}/reverse`, {
+        method: 'POST',
+        body: jsonBody({ reason }),
+      })
+      setNotice('Estorno registrado. A movimentação original continua no histórico.')
+      closeReversal()
+      refresh()
+      window.dispatchEvent(new Event('estocai:stock-changed'))
     } catch (reason) {
-      setActionError(reason instanceof ApiError ? reason.message : 'Não foi possível remover a movimentação.')
+      setReversalError(reason instanceof ApiError ? reason.message : 'Não foi possível estornar a movimentação.')
     } finally { setBusy(false) }
   }
 
@@ -109,22 +141,33 @@ export function StockMovementsPage() {
     <section className="data-card">
       <div className="data-card-header operations-card-header"><div><h2>Histórico de estoque</h2><p>Ordenado da movimentação mais recente para a mais antiga.</p></div><label className="operation-filter">Tipo<ThemedSelect className="stock-movement-filter-trigger" label="Tipo" value={filter} onChange={(value) => changeFilter(value as MovementType | '')} options={[{ value: '', label: 'Todos' }, { value: 'ENTRY', label: 'Entrada' }, { value: 'EXIT', label: 'Saída' }, { value: 'ADJUSTMENT', label: 'Ajuste' }, { value: 'SALE', label: 'Venda' }, { value: 'REVERSAL', label: 'Estorno' }]} /></label></div>
       {loading ? <div className="operations-state" role="status">Carregando movimentações…</div> : page?.content.length ? <>
-        <div className="operations-table-wrap"><table className="operations-table"><thead><tr><th>Data</th><th>Tipo</th><th>Itens</th><th>Responsável</th><th>Referência</th><th></th></tr></thead><tbody>
-          {page.content.map((movement) => <tr key={movement.id}><td>{formatShortDateTime.format(new Date(movement.date))}</td><td><span className={`operation-type operation-${movement.type.toLowerCase()}`}>{movement.typeLabel || movementNames[movement.type]}</span></td><td>{movementQuantity(movement)} un. <small>em {movement.items.length} {movement.items.length === 1 ? 'produto' : 'produtos'}</small></td><td>{movement.adminName || movement.adminLogin || '—'}</td><td>{movementReference(movement)}</td><td className="operation-actions"><button className="text-action" onClick={() => setDetail(movement)}>Detalhes</button>{canManageDestructiveActions && movement.type !== 'SALE' && movement.type !== 'REVERSAL' && <button className="text-action text-action-danger" onClick={() => setDeleteTarget(movement)}>Remover</button>}</td></tr>)}
+        <div className="operations-table-wrap"><table className="operations-table"><thead><tr><th scope="col">Data</th><th scope="col">Tipo</th><th scope="col">Itens</th><th scope="col">Responsável</th><th scope="col">Referência</th><th scope="col" className="operation-actions-heading">Ações</th></tr></thead><tbody>
+          {page.content.map((movement) => <tr key={movement.id}><td>{formatShortDateTime.format(new Date(movement.date))}</td><td><span className={`operation-type operation-${movement.type.toLowerCase()}`}>{movement.typeLabel || movementNames[movement.type]}</span></td><td>{movementQuantity(movement)} un. <small>em {movement.items.length} {movement.items.length === 1 ? 'produto' : 'produtos'}</small></td><td>{movement.adminName || movement.adminLogin || '—'}</td><td><span>{movementReference(movement)}</span>{movement.reversalMovementId && <small className="operation-reversal-reference">Estornada pelo movimento #{movement.reversalMovementId}</small>}</td><td className="operation-actions"><div className="operation-action-group"><button className="text-action movement-details-action" onClick={() => setDetail(movement)}><MovementActionIcon action="details" />Detalhes</button>{canManageDestructiveActions && ['ENTRY', 'EXIT', 'ADJUSTMENT'].includes(movement.type) && !movement.reversalMovementId && <button className="button-secondary reversal-action" onClick={() => { setReversalTarget(movement); setReversalReason(''); setReversalError('') }}><MovementActionIcon action="reverse" />Estornar</button>}</div></td></tr>)}
         </tbody></table></div>
         <ul className="operations-mobile-list" aria-label="Movimentações recentes">{page.content.map((movement) => <li className="operations-mobile-card" key={movement.id}>
           <div className="operations-mobile-card-heading"><span className={`operation-type operation-${movement.type.toLowerCase()}`}>{movement.typeLabel || movementNames[movement.type]}</span><time dateTime={movement.date}>{formatShortDateTime.format(new Date(movement.date))}</time></div>
           <div className="operations-mobile-card-main"><strong>{movementQuantity(movement)} un.</strong><span>em {movement.items.length} {movement.items.length === 1 ? 'produto' : 'produtos'}</span></div>
-          <dl><div><dt>Responsável</dt><dd>{movement.adminName || movement.adminLogin || '—'}</dd></div><div><dt>Referência</dt><dd>{movementReference(movement)}</dd></div></dl>
-          <div className="operations-mobile-actions"><button className="text-action" onClick={() => setDetail(movement)}>Detalhes</button>{canManageDestructiveActions && movement.type !== 'SALE' && movement.type !== 'REVERSAL' && <button className="text-action text-action-danger" onClick={() => setDeleteTarget(movement)}>Remover</button>}</div>
+          <dl><div><dt>Responsável</dt><dd>{movement.adminName || movement.adminLogin || '—'}</dd></div><div><dt>Referência</dt><dd>{movementReference(movement)}{movement.reversalMovementId && <small className="operation-reversal-reference">Estornada pelo movimento #{movement.reversalMovementId}</small>}</dd></div></dl>
+          <div className="operations-mobile-actions"><button className="text-action movement-details-action" onClick={() => setDetail(movement)}><MovementActionIcon action="details" />Detalhes</button>{canManageDestructiveActions && ['ENTRY', 'EXIT', 'ADJUSTMENT'].includes(movement.type) && !movement.reversalMovementId && <button className="button-secondary reversal-action" onClick={() => { setReversalTarget(movement); setReversalReason(''); setReversalError('') }}><MovementActionIcon action="reverse" />Estornar</button>}</div>
         </li>)}</ul>
         <div className="movement-pagination"><span>{page.totalElements} movimentações · Página {page.number + 1} de {Math.max(page.totalPages, 1)}</span><div><button className="button-secondary" disabled={page.first || loading} onClick={() => changePage((n) => Math.max(0, n - 1))}>Anterior</button><button className="button-secondary" disabled={page.last || loading} onClick={() => changePage((n) => n + 1)}>Próxima</button></div></div>
       </> : <div className="operations-state"><span className="operations-empty-icon">↕</span><h3>Nenhuma movimentação encontrada</h3><p>Registre uma entrada, saída ou ajuste para atualizar o estoque.</p></div>}
     </section>
 
     {formOpen && <MovementForm onClose={() => updateListParams({ newForm: false })} onSaved={() => { startTransition(() => { updateListParams({ page: 0, type: '', newForm: false }); setNotice('Movimentação registrada e estoque atualizado.'); refresh() }); window.dispatchEvent(new Event('estocai:stock-changed')) }} />}
-    {detail && <Dialog labelledBy="movement-detail-title" variant="details" onClose={() => setDetail(null)}><DialogHeader><div><span className="eyebrow">MOVIMENTAÇÃO #{detail.id}</span><h2 id="movement-detail-title">{detail.typeLabel || movementNames[detail.type]}</h2><p>{formatShortDateTime.format(new Date(detail.date))} · {detail.adminName || detail.adminLogin || 'Responsável não informado'}</p></div><button className="icon-button" aria-label="Fechar detalhes" onClick={() => setDetail(null)}>×</button></DialogHeader><div className="movement-detail-content">{detail.reason && <p><strong>Motivo:</strong> {detail.reason}</p>}{detail.exitReasonLabel && <p><strong>Motivo da saída:</strong> {detail.exitReasonLabel}</p>}{detail.observation && <p><strong>Observação:</strong> {detail.observation}</p>}{detail.supplierTradeName && <p><strong>Fornecedor:</strong> {detail.supplierTradeName}</p>}{detail.saleId && <p><strong>Venda:</strong> #{detail.saleNumber ?? '—'}</p>}{detail.reversesMovementId && <p><strong>Movimentação original:</strong> #{detail.reversesMovementId}</p>}<h3>Produtos</h3><ul>{detail.items.map((item) => <li key={item.id}><span>{item.productName}</span><strong>{itemQuantityLabel(detail, item)}</strong></li>)}</ul></div><DialogFooter><button className="button-secondary" onClick={() => setDetail(null)}>Fechar</button></DialogFooter></Dialog>}
-    {deleteTarget && <Dialog labelledBy="movement-delete-title" role="alertdialog" variant="confirmation" closeOnBackdrop={false} onClose={() => setDeleteTarget(null)}><DialogConfirmationIcon>!</DialogConfirmationIcon><h2 id="movement-delete-title">Remover movimentação?</h2><p>A ação será desfeita no estoque e esta movimentação será excluída. Vendas não podem ser removidas por aqui.</p><DialogFooter><button className="button-secondary" disabled={busy} onClick={() => setDeleteTarget(null)}>Cancelar</button><button className="button-primary button-danger movement-delete-button" aria-busy={busy || undefined} disabled={busy} onClick={() => void deleteMovement()}>{busy ? 'Removendo…' : 'Remover e reverter estoque'}</button></DialogFooter></Dialog>}
+    {detail && <Dialog labelledBy="movement-detail-title" variant="details" onClose={() => setDetail(null)}><DialogHeader><div><span className="eyebrow">MOVIMENTAÇÃO #{detail.id}</span><h2 id="movement-detail-title">{detail.typeLabel || movementNames[detail.type]}</h2><p>{formatShortDateTime.format(new Date(detail.date))} · {detail.adminName || detail.adminLogin || 'Responsável não informado'}</p></div><button className="icon-button" aria-label="Fechar detalhes" onClick={() => setDetail(null)}>×</button></DialogHeader><div className="movement-detail-content">{detail.reason && <p><strong>Motivo:</strong> {detail.reason}</p>}{detail.exitReasonLabel && <p><strong>Motivo da saída:</strong> {detail.exitReasonLabel}</p>}{detail.observation && <p><strong>Observação:</strong> {detail.observation}</p>}{detail.supplierTradeName && <p><strong>Fornecedor:</strong> {detail.supplierTradeName}</p>}{detail.saleId && <p><strong>Venda:</strong> #{detail.saleNumber ?? '—'}</p>}{detail.reversesMovementId && <p><strong>Movimentação original:</strong> #{detail.reversesMovementId}</p>}{detail.reversalMovementId && <p><strong>Estornada pelo movimento:</strong> #{detail.reversalMovementId}</p>}<h3>Produtos</h3><ul>{detail.items.map((item) => <li key={item.id}><span>{item.productName}</span><strong>{itemQuantityLabel(detail, item)}</strong></li>)}</ul></div><DialogFooter><button className="button-secondary" onClick={() => setDetail(null)}>Fechar</button></DialogFooter></Dialog>}
+    {reversalTarget && <Dialog labelledBy="movement-reversal-title" describedBy="movement-reversal-description" role="alertdialog" variant="confirmation" className="movement-reversal-dialog" closeOnBackdrop={false} closeOnEscape={!busy} onClose={closeReversal}>
+      <DialogConfirmationIcon>!</DialogConfirmationIcon>
+      <h2 id="movement-reversal-title">Estornar movimentação #{reversalTarget.id}?</h2>
+      <p id="movement-reversal-description" className="movement-reversal-description">O registro original será mantido e o estoque receberá uma movimentação compensatória. Se o estorno deixar algum produto com saldo negativo, nada será alterado.</p>
+      <form className="movement-reversal-form" onSubmit={(event) => void reverseMovement(event)}>
+        <label htmlFor="movement-reversal-reason">Motivo do estorno</label>
+        <textarea id="movement-reversal-reason" name="reason" value={reversalReason} maxLength={255} required aria-describedby="movement-reversal-hint movement-reversal-count" onChange={(event) => { setReversalReason(event.target.value); setReversalError('') }} />
+        <div className="movement-reversal-field-meta"><small id="movement-reversal-hint">Obrigatório para auditoria. Máximo de 255 caracteres.</small><small id="movement-reversal-count">{reversalReason.length}/255</small></div>
+        {reversalError && <p className="movement-reversal-error" role="alert">{reversalError}</p>}
+        <DialogFooter className="movement-reversal-footer"><button type="button" className="button-secondary" disabled={busy}>Cancelar</button><button type="submit" className="button-primary movement-reversal-submit" aria-busy={busy || undefined} disabled={busy}>{busy ? 'Registrando estorno…' : 'Confirmar estorno'}</button></DialogFooter>
+      </form>
+    </Dialog>}
   </section>
 }
 

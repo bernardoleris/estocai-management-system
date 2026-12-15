@@ -89,7 +89,7 @@ public class SecurityConfig {
                         .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")
                         .requestMatchers(HttpMethod.DELETE, "/sales/*")
                         .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN", "ROLE_OPERATOR")
-                        .requestMatchers(HttpMethod.DELETE, "/products/**", "/clients/**", "/stock-movements/**")
+                        .requestMatchers(HttpMethod.DELETE, "/products/**", "/clients/**")
                         .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/products/*/toggle-active", "/clients/*/toggle-active")
                         .hasAnyAuthority("ROLE_OWNER", "ROLE_ADMIN")

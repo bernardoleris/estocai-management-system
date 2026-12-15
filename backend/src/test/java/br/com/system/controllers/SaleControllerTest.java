@@ -126,6 +126,35 @@ class SaleControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldOnlyReverseSaleStockThroughSaleCancellation() {
+        Long saleId = createCompletedSale(3);
+        Long saleMovementId = given()
+                .auth().oauth2(ownerAccessToken())
+                .when().get("/stock-movements/type/SALE")
+                .then().statusCode(200)
+                .extract().jsonPath().getLong("content[0].id");
+
+        assertProductQuantity(7);
+        given().auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"Tentativa de estorno direto\"}")
+                .when().post("/stock-movements/{id}/reverse", saleMovementId)
+                .then().statusCode(409)
+                .body("code", equalTo("MOVEMENT_NOT_REVERSIBLE"));
+        assertProductQuantity(7);
+
+        given().auth().oauth2(ownerAccessToken())
+                .contentType(ContentType.JSON)
+                .body("{\"reason\":\"Cancelamento autorizado\"}")
+                .when().patch("/sales/{id}/cancel", saleId)
+                .then().statusCode(200).body("status", equalTo("CANCELED"));
+        assertProductQuantity(10);
+        given().auth().oauth2(ownerAccessToken()).when().get("/stock-movements/type/REVERSAL")
+                .then().statusCode(200).body("content.size()", equalTo(1))
+                .body("content[0].reversesMovementId", equalTo(saleMovementId.intValue()));
+    }
+
+    @Test
     void shouldRejectBlankReasonAndPendingSaleCancellationWithoutChangingStock() {
         Long completedSaleId = createCompletedSale(4);
 

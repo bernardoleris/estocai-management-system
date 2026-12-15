@@ -263,6 +263,7 @@ export interface StockMovement {
   saleId: number | null
   saleNumber: number | null
   reversesMovementId: number | null
+  reversalMovementId: number | null
   items: StockMovementItem[]
 }
 

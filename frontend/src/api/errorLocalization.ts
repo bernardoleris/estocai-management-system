@@ -5,6 +5,8 @@ const localizedMessages: Record<string, string> = {
   SALE_NOT_DISCARDABLE: 'Somente rascunhos pendentes podem ser descartados.',
   DRAFT_HAS_STOCK_MOVEMENT: 'Este rascunho possui movimentação de estoque e não pode ser descartado.',
   SALE_STOCK_MOVEMENT_MISSING: 'Não foi possível cancelar a venda porque sua movimentação de estoque não foi encontrada.',
+  MOVEMENT_ALREADY_REVERSED: 'Esta movimentação já possui um estorno. Atualize o histórico para conferir.',
+  MOVEMENT_NOT_REVERSIBLE: 'Movimentações geradas por venda devem ser desfeitas pelo cancelamento da venda.',
   INTERNAL_ERROR: 'Ocorreu um erro inesperado. Tente novamente; se o problema continuar, contate o suporte.',
   VALIDATION_FAILED: 'Confira os dados informados e tente novamente.',
 }

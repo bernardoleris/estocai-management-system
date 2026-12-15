@@ -1,6 +1,7 @@
 package br.com.system.controllers.api;
 
 import br.com.system.data.dto.request.StockMovementRequestDTO;
+import br.com.system.data.dto.request.StockMovementReversalRequestDTO;
 import br.com.system.data.dto.response.StockMovementResponseDTO;
 import br.com.system.enums.MovementType;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -100,11 +102,21 @@ public interface StockMovementApi {
     })
     ResponseEntity<StockMovementResponseDTO> create(@RequestBody StockMovementRequestDTO dto);
 
-    @Operation(summary = "Delete stock movement", description = "Deletes the stock movement.")
+    @Operation(summary = "Reverse stock movement", description = "Creates an audited compensating movement while preserving the original movement.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Stock movement deleted successfully", content = @Content),
-            @ApiResponse(responseCode = "404", description = "Stock movement not found", content = @Content),
-            @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
+            @ApiResponse(responseCode = "201", description = "Compensating stock movement created",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = StockMovementResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid reversal reason", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Insufficient permissions", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Stock movement not found in the active company", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Movement cannot be reversed or was already reversed", content = @Content),
+            @ApiResponse(responseCode = "422", description = "Reversal would make stock negative", content = @Content)
     })
-    ResponseEntity<Void> delete(@PathVariable("id") Long id);
+    ResponseEntity<StockMovementResponseDTO> reverse(
+            @PathVariable("id") Long id,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Required audit reason", required = true,
+                    content = @io.swagger.v3.oas.annotations.media.Content(
+                            schema = @Schema(implementation = StockMovementReversalRequestDTO.class)))
+            @org.springframework.web.bind.annotation.RequestBody @Valid StockMovementReversalRequestDTO request);
 }

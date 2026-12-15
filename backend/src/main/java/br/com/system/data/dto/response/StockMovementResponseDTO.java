@@ -37,6 +37,7 @@ public class StockMovementResponseDTO implements Serializable {
     private Long saleId;
     private Long saleNumber;
     private Long reversesMovementId;
+    private Long reversalMovementId;
 
     private List<StockMovementItemResponseDTO> items;
 

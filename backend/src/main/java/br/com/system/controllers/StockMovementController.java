@@ -1,6 +1,7 @@
 package br.com.system.controllers;
 
 import br.com.system.controllers.api.StockMovementApi;
+import br.com.system.data.dto.request.StockMovementReversalRequestDTO;
 import br.com.system.data.dto.request.StockMovementRequestDTO;
 import br.com.system.data.dto.response.StockMovementResponseDTO;
 import br.com.system.enums.MovementType;
@@ -65,10 +66,11 @@ public class StockMovementController implements StockMovementApi {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(dto));
     }
 
-    @DeleteMapping(value = "/{id}")
+    @PostMapping(value = "/{id}/reverse", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Override
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.delete(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<StockMovementResponseDTO> reverse(
+            @PathVariable Long id,
+            @RequestBody @Valid StockMovementReversalRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.reverseMovement(id, request.getReason()));
     }
 }

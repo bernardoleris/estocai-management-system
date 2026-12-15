@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import java.util.Optional;
+import java.util.Collection;
+import java.util.List;
 
 public interface StockMovementRepository extends JpaRepository<StockMovement, Long> {
     Page<StockMovement> findByCompanyId(Long companyId, Pageable pageable);
@@ -34,7 +36,19 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 
     boolean existsByReversesMovementIdAndCompanyId(Long reversesMovementId, Long companyId);
 
+    @Query("SELECT movement.reversesMovement.id AS sourceId, movement.id AS reversalId " +
+            "FROM StockMovement movement " +
+            "WHERE movement.reversesMovement.id IN :sourceIds AND movement.company.id = :companyId")
+    List<ReversalReference> findReversalReferences(
+            @Param("sourceIds") Collection<Long> sourceIds,
+            @Param("companyId") Long companyId);
+
     boolean existsBySupplierIdAndCompanyId(Long supplierId, Long companyId);
 
     boolean existsBySupplierIdAndCompanyIdNot(Long supplierId, Long companyId);
+
+    interface ReversalReference {
+        Long getSourceId();
+        Long getReversalId();
+    }
 }
