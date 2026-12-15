@@ -1,3 +1,5 @@
+export const BRAZILIAN_PHONE_PATTERN = String.raw`\(\d{2}\) \d{4}-\d{4}|\(\d{2}\) \d{5}-\d{4}`
+
 export function phoneDigits(value: string): string {
   let digits = value.replace(/\D/g, '')
   if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)

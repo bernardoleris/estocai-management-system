@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type InputHTMLAttributes } from 'react'
-import { formatBrazilianPhone, phoneDigits } from '../phone'
+import { BRAZILIAN_PHONE_PATTERN, formatBrazilianPhone, phoneDigits } from '../phone'
 
 interface PhoneInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> {
   value: string
@@ -35,7 +35,7 @@ export function PhoneInput({ value, onChange, placeholder = '(31) 99999-9999', .
     autoComplete={props.autoComplete ?? 'tel-national'}
     placeholder={placeholder}
     maxLength={15}
-    pattern="(\\(\\d{2}\\) \\d{4}-\\d{4}|\\(\\d{2}\\) \\d{5}-\\d{4})?"
+    pattern={BRAZILIAN_PHONE_PATTERN}
     value={formattedValue}
     onFocus={() => setFocused(true)}
     onBlur={() => setFocused(false)}
